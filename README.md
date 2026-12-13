@@ -9,6 +9,9 @@ Repo lưu trữ tài liệu kiểm thử (test documentation) được soạn v�
 ├── docs/
 │   └── srs/
 │       └── SRS_Login_Module.md   # SRS cho module Admin Login - Active eCommerce CMS (cms.anhtester.com)
+├── games/
+│   └── vuon-rau-noi-hinh/
+│       └── index.html            # Game nối hình rau củ quả (kiểu Pikachu), mở trực tiếp bằng trình duyệt
 └── reqs/
     └── requirements_login.md     # Ghi chú yêu cầu nghiệp vụ cho module Login
 ```

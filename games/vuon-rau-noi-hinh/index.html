@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vườn Rau Nối Hình</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Be+Vietnam+Pro:wght@400;500;600&family=Noto+Color+Emoji&display=swap">
+<style>
+/* Layout: market-stall game — HUD strip on top, leaf-green board as the hero, rules sheet underneath */
+:root {
+  --bg: #e8eee0;
+  --surface: #f6f8f1;
+  --line: #cfd8c4;
+  --ink: #1d2a1b;
+  --muted: #5a6a54;
+  --board: #2d5a36;
+  --board-inner: #33663d;
+  --tile: #fbf6e8;
+  --tile-edge: #d6c59c;
+  --sel: #ffe08a;
+  --sel-edge: #e0a92a;
+  --path: #ffd23f;
+  --accent: #cf4527;
+  --accent-ink: #ffffff;
+  --warn: #cf4527;
+  --font-display: "Baloo 2", "Be Vietnam Pro", system-ui, sans-serif;
+  --font-body: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-emoji: "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Emoji", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111912; --surface: #19241a; --line: #2b3a2c; --ink: #e5eddf; --muted: #9db098;
+    --board: #1d3b24; --board-inner: #23472b; --tile: #f2ebd8; --tile-edge: #b8a479;
+    --sel: #ffe39a; --sel-edge: #f0b63a; --path: #ffd84f; --accent: #ec6a48; --accent-ink: #1a0f0b; --warn: #ff7a59;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111912; --surface: #19241a; --line: #2b3a2c; --ink: #e5eddf; --muted: #9db098;
+  --board: #1d3b24; --board-inner: #23472b; --tile: #f2ebd8; --tile-edge: #b8a479;
+  --sel: #ffe39a; --sel-edge: #f0b63a; --path: #ffd84f; --accent: #ec6a48; --accent-ink: #1a0f0b; --warn: #ff7a59;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 16px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 14px; }
+
+/* HUD */
+.hud { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; }
+.brand { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.brand h1 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: clamp(1.5rem, 3.2vw, 2rem); line-height: 1; letter-spacing: -0.01em; text-wrap: balance; }
+.brand h1 b { color: var(--accent); font-weight: 800; }
+.stats { display: flex; flex-wrap: wrap; gap: 6px; }
+.stat { display: flex; flex-direction: column; padding: 4px 12px; border-left: 2px solid var(--line); min-width: 64px; }
+.stat:first-child { border-left: 0; padding-left: 0; }
+.stat span { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.stat strong { font-family: var(--font-display); font-size: 1.25rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+
+/* Time */
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding-top: 6px; }
+.timebar { display: flex; align-items: center; gap: 10px; flex: 1 1 260px; min-width: 0; }
+.track { flex: 1; height: 10px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.fill { height: 100%; width: 0%; background: var(--board); border-radius: inherit; transition: width .2s linear, background-color .3s; }
+.clock { font-family: var(--font-display); font-weight: 600; font-variant-numeric: tabular-nums; min-width: 4.2em; text-align: right; }
+
+/* Board */
+.stage { position: relative; display: grid; justify-items: center; }
+.board { position: relative; width: min(100%, max(320px, calc((100dvh - 190px) * var(--ratio, 1.5)))); max-width: 100%;
+  background: var(--board); border-radius: 14px; container-type: inline-size; touch-action: manipulation;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
+.board::before { content: ""; position: absolute; left: calc(100% / var(--W)); top: calc(100% / var(--H));
+  width: calc(100% * (var(--W) - 2) / var(--W)); height: calc(100% * (var(--H) - 2) / var(--H));
+  background: var(--board-inner); border-radius: 6px; }
+.board.veiled .tile { visibility: hidden; }
+.tile { position: absolute; left: calc(var(--c) * 100% / var(--W)); top: calc(var(--r) * 100% / var(--H));
+  width: calc(100% / var(--W)); height: calc(100% / var(--H)); padding: 1.5px; border: 0; background: none; cursor: pointer;
+  transition: left .3s cubic-bezier(.3,.7,.3,1), top .3s cubic-bezier(.3,.7,.3,1), transform .2s, opacity .2s; z-index: 1; }
+.tile .face { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 6px;
+  background: var(--tile); border: 1px solid var(--tile-edge); border-bottom-width: 3px;
+  font-family: var(--font-emoji); font-size: 20px; font-size: calc(100cqw / var(--W) * 0.6); line-height: 1; user-select: none; }
+.tile:hover .face { filter: brightness(1.04); }
+.tile:focus-visible { outline: none; }
+.tile:focus-visible .face { outline: 3px solid var(--path); outline-offset: 1px; }
+.tile.sel { z-index: 2; transform: translateY(-2px); }
+.tile.sel .face { background: var(--sel); border-color: var(--sel-edge); box-shadow: 0 0 0 2px var(--sel-edge); }
+.tile.hint .face { animation: hint 0.7s ease-in-out infinite alternate; }
+.tile.wrong .face { animation: shake .3s; }
+.tile.gone { transform: scale(.4); opacity: 0; pointer-events: none; }
+@keyframes hint { from { box-shadow: 0 0 0 0 var(--path); } to { box-shadow: 0 0 0 4px var(--path); } }
+@keyframes shake { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+.paths { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; overflow: visible; }
+.paths polyline { fill: none; stroke: var(--path); stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); animation: fadeLine .45s ease-in forwards; }
+@keyframes fadeLine { 0%, 55% { opacity: 1; } 100% { opacity: 0; } }
+
+.toast { position: absolute; top: 10px; left: 50%; transform: translate(-50%, -6px); z-index: 6; background: var(--ink); color: var(--bg);
+  padding: 6px 14px; border-radius: 99px; font-weight: 600; font-size: 0.88rem; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+.overlay { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 16px; }
+.card { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; padding: 22px 24px; max-width: 380px; width: 100%;
+  box-shadow: 0 18px 50px rgba(0,0,0,.28); display: grid; gap: 12px; text-align: center; }
+.card h2 { margin: 0; font-family: var(--font-display); font-size: 1.7rem; line-height: 1.1; text-wrap: balance; }
+.card p { margin: 0; color: var(--muted); }
+.card .next { display: flex; align-items: center; gap: 12px; text-align: left; background: var(--bg); border-radius: 10px; padding: 10px 12px; }
+.card .next svg { width: 34px; height: 34px; color: var(--accent); flex: none; }
+.card .next b { display: block; color: var(--ink); }
+.card .next span { font-size: 0.85rem; color: var(--muted); }
+.card .actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+
+/* Controls */
+.controls { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-left: auto; }
+.btn { font: 600 0.92rem/1 var(--font-body); padding: 11px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.icon { position: relative; width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 12px; }
+.btn.icon svg { width: 22px; height: 22px; }
+.btn.icon .count { position: absolute; top: -7px; right: -7px; min-width: 20px; padding: 3px 5px; font-size: 0.72rem; line-height: 1;
+  background: var(--accent); color: var(--accent-ink); border: 2px solid var(--bg); }
+.btn .count { font-family: var(--font-display); font-variant-numeric: tabular-nums; background: var(--bg); color: var(--ink); border-radius: 99px; padding: 2px 8px; font-size: 0.85rem; }
+
+/* Rules */
+.rules { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 28px; margin-top: 18px; padding-top: 22px; border-top: 1px solid var(--line); }
+.rules h2 { margin: 0 0 10px; font-family: var(--font-display); font-size: 1.35rem; }
+.rules ol { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; max-width: 62ch; }
+.rules li::marker { color: var(--accent); font-weight: 600; }
+.shapes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.shapes figure { margin: 0; text-align: center; font-size: 0.8rem; color: var(--muted); }
+.shapes svg { width: 100%; height: auto; background: var(--board); border-radius: 8px; display: block; margin-bottom: 4px; }
+.levels { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.levels th { text-align: left; font-size: 0.7rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; padding: 0 8px 6px; }
+.levels td { padding: 7px 8px; border-top: 1px solid var(--line); vertical-align: middle; }
+.levels td:first-child { font-family: var(--font-display); font-weight: 600; font-variant-numeric: tabular-nums; width: 3em; }
+.levels td.ic { width: 34px; }
+.levels td.ic svg { width: 22px; height: 22px; color: var(--accent); display: block; }
+.levels tr.now td { background: var(--surface); }
+.levels tr.now td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.levels .desc { color: var(--muted); }
+.note { margin: 10px 0 0; color: var(--muted); font-size: 0.88rem; max-width: 62ch; }
+.tablewrap { overflow-x: auto; }
+
+@media (max-width: 760px) {
+  .rules { grid-template-columns: 1fr; }
+  .hud { flex-direction: column; align-items: stretch; gap: 8px; }
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
+  .stat { padding: 2px 0 2px 10px; min-width: 0; }
+  .stat:first-child { padding-left: 0; }
+  .stat span { font-size: 0.62rem; letter-spacing: 0.05em; white-space: nowrap; }
+  .stat strong { font-size: 1.1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile, .fill, .toast { transition: none; }
+  .tile.hint .face { animation: none; box-shadow: 0 0 0 4px var(--path); }
+  .paths polyline { animation-duration: .45s; }
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="hud">
+    <div class="brand">
+      <h1>Vườn Rau <b>Nối Hình</b></h1>
+    </div>
+    <div class="stats">
+      <div class="stat"><span>Màn</span><strong id="sLevel">1</strong></div>
+      <div class="stat" title="Số ô rau củ còn trên bàn, về 0 là xong màn"><span>Ô còn lại</span><strong id="sLeft">144</strong></div>
+      <div class="stat"><span>Điểm</span><strong id="sScore">0</strong></div>
+      <div class="stat"><span>Kỷ lục</span><strong id="sBest">0</strong></div>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="timebar" id="timebar">
+      <div class="track" title="Tiến độ dọn bàn"><div class="fill" id="timeFill"></div></div>
+      <div class="clock" id="clock" title="Thời gian chơi màn này">0:00</div>
+    </div>
+    <div class="controls">
+      <button class="btn icon" id="btnHint" type="button" aria-label="Gợi ý" title="Gợi ý"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21.5h4"/><path d="M12 2.5a6.5 6.5 0 0 0-3.8 11.8c.5.4.8 1 .8 1.7v.5h6v-.5c0-.7.3-1.3.8-1.7A6.5 6.5 0 0 0 12 2.5z"/></svg><span class="count" id="cHint">3</span></button>
+      <button class="btn icon" id="btnShuffle" type="button" aria-label="Xáo bàn" title="Xáo bàn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg><span class="count" id="cShuffle">3</span></button>
+      <button class="btn icon" id="btnPause" type="button" aria-label="Tạm dừng" title="Tạm dừng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" id="icPause"><path d="M9 5v14M15 5v14"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" id="icPlay" hidden><path d="M7 4.5v15l12-7.5z"/></svg></button>
+      <button class="btn icon" id="btnNew" type="button" aria-label="Ván mới" title="Ván mới"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/></svg></button>
+      <button class="btn icon" id="btnSound" type="button" aria-label="Âm thanh" title="Tắt âm thanh" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" id="icSoundOn"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9.5 9.5 0 0 1 0 13"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" id="icSoundOff" hidden><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6M16 9l6 6"/></svg></button>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="board" id="board">
+      <svg class="paths" id="paths" preserveAspectRatio="none"></svg>
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="overlay" id="overlay" hidden></div>
+  </div>
+
+
+  <section class="rules">
+    <div>
+      <h2>Luật chơi</h2>
+      <ol>
+        <li>Chọn 2 ô có cùng loại rau củ. Hai ô biến mất nếu nối được bằng một đường gấp khúc <strong>tối đa 3 đoạn thẳng</strong>, tức là rẽ không quá 2 lần.</li>
+        <li>Đường nối chỉ đi qua ô trống và được phép vòng ra ngoài viền bảng.</li>
+        <li>Không giới hạn thời gian: đồng hồ chạy xuôi từ lúc chạm ô đầu tiên đến khi ăn hết 144 ô. Xong màn dưới mốc thưởng tốc độ (màn 1 là 7 phút) thì mỗi giây còn dư được cộng 1 điểm.</li>
+        <li>Mỗi cặp được 10 điểm. Nối cặp tiếp theo trong vòng 3,5 giây được combo, mỗi bậc combo cộng thêm 5 điểm, tối đa combo x5 (30 điểm một cặp).</li>
+        <li>Lượt xáo tính chung cho cả ván: bắt đầu với 10 lượt, mỗi lần qua màn được cộng 1 lượt. Bấm nút xáo hoặc bàn bị kẹt (không còn cặp nào nối được) và tự xáo đều trừ 1 lượt. Bàn bị kẹt mà đã hết lượt xáo thì <strong>thua màn</strong>; chơi lại màn thì điểm và số lượt xáo trở về như lúc bắt đầu màn đó.</li>
+        <li>Mỗi màn có 3 lần gợi ý, không cộng dồn sang màn sau.</li>
+        <li>Có âm báo khi chọn ô, nối đúng, chọn sai, qua màn và hết giờ. Bấm nút hình loa để bật hoặc tắt; lựa chọn được ghi nhớ cho lần chơi sau.</li>
+      </ol>
+      <div class="shapes" id="shapes"></div>
+    </div>
+    <div>
+      <h2>Các màn thay đổi thế nào</h2>
+      <div class="tablewrap">
+        <table class="levels">
+          <thead><tr><th>Màn</th><th></th><th>Kiểu dồn</th><th>Sau khi ăn một cặp</th></tr></thead>
+          <tbody id="levelRows"></tbody>
+        </table>
+      </div>
+      <p class="note">Từ màn 10, 9 kiểu dồn lặp lại theo thứ tự. Mỗi màn thêm 1 loại rau củ, nên mỗi loại xuất hiện ít lần hơn và khó tìm cặp hơn. Mốc thưởng tốc độ giảm 15 giây mỗi màn (thấp nhất 3 phút).</p>
+    </div>
+  </section>
+</div>
+
+<script>
+const PRODUCE = [
+  ['🍎','Táo đỏ'],['🍏','Táo xanh'],['🍐','Lê'],['🍊','Cam'],['🍋','Chanh vàng'],['🍌','Chuối'],
+  ['🍉','Dưa hấu'],['🍇','Nho'],['🍓','Dâu tây'],['🫐','Việt quất'],['🍈','Dưa lưới'],['🍒','Anh đào'],
+  ['🍑','Đào'],['🥭','Xoài'],['🍍','Dứa'],['🥥','Dừa'],['🥝','Kiwi'],['🍅','Cà chua'],
+  ['🍆','Cà tím'],['🥑','Bơ'],['🫒','Ô liu'],['🥦','Bông cải xanh'],['🥬','Cải xanh'],['🥒','Dưa leo'],
+  ['🌶️','Ớt'],['🫑','Ớt chuông'],['🌽','Bắp'],['🥕','Cà rốt'],['🧄','Tỏi'],['🧅','Hành tây'],
+  ['🥔','Khoai tây'],['🍠','Khoai lang'],['🫘','Đậu'],['🥜','Đậu phộng'],['🌰','Hạt dẻ'],['🍄','Nấm'],
+  ['🫛','Đậu Hà Lan'],['🫚','Gừng']
+];
+const RULES = [
+  { key: 'none',   name: 'Đứng yên',        desc: 'Các ô giữ nguyên chỗ, để lại ô trống.' },
+  { key: 'down',   name: 'Rơi xuống',       desc: 'Ô phía trên rơi xuống lấp chỗ trống.' },
+  { key: 'up',     name: 'Dồn lên',         desc: 'Ô phía dưới dồn lên trên.' },
+  { key: 'left',   name: 'Dồn trái',        desc: 'Ô bên phải dồn sang trái.' },
+  { key: 'right',  name: 'Dồn phải',        desc: 'Ô bên trái dồn sang phải.' },
+  { key: 'splitV', name: 'Tách trên dưới',  desc: 'Nửa trên dồn lên, nửa dưới dồn xuống.' },
+  { key: 'joinV',  name: 'Gom giữa dọc',    desc: 'Nửa trên rơi xuống, nửa dưới dồn lên, gom vào giữa.' },
+  { key: 'splitH', name: 'Tách trái phải',  desc: 'Nửa trái dồn trái, nửa phải dồn phải.' },
+  { key: 'joinH',  name: 'Gom giữa ngang',  desc: 'Nửa trái dồn phải, nửa phải dồn trái, gom vào giữa.' }
+];
+const ICON_PATHS = {
+  none:   '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+  down:   '<path d="M12 3v17M6 14l6 6 6-6"/>',
+  up:     '<path d="M12 21V4M6 10l6-6 6 6"/>',
+  left:   '<path d="M21 12H4M10 6l-6 6 6 6"/>',
+  right:  '<path d="M3 12h17M14 6l6 6-6 6"/>',
+  splitV: '<path d="M3 12h18" stroke-dasharray="2 2.5" opacity=".55"/><path d="M12 9V3M8.5 6.5 12 3l3.5 3.5M12 15v6M8.5 17.5 12 21l3.5-3.5"/>',
+  joinV:  '<path d="M3 12h18" stroke-dasharray="2 2.5" opacity=".55"/><path d="M12 2v7M8.5 5.5 12 9l3.5-3.5M12 22v-7M8.5 18.5 12 15l3.5 3.5"/>',
+  splitH: '<path d="M12 3v18" stroke-dasharray="2 2.5" opacity=".55"/><path d="M9 12H3M6.5 8.5 3 12l3.5 3.5M15 12h6M17.5 8.5 21 12l-3.5 3.5"/>',
+  joinH:  '<path d="M12 3v18" stroke-dasharray="2 2.5" opacity=".55"/><path d="M2 12h7M5.5 8.5 9 12l-3.5 3.5M22 12h-7M18.5 8.5 15 12l3.5 3.5"/>'
+};
+const icon = key => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[key]}</svg>`;
+
+const $ = id => document.getElementById(id);
+const boardEl = $('board'), pathsEl = $('paths'), overlayEl = $('overlay'), toastEl = $('toast');
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+};
+let best = parseInt(store.get('vuon-rau-best') || '0', 10) || 0;
+let S = null;              // game state (plain data, snapshot-able)
+const els = new Map();     // tile id -> element
+let sel = null, busy = false, paused = false, lastTick = performance.now(), lastMatchAt = -Infinity, combo = 0, hintTimer = 0, toastTimer = 0;
+
+/* ---------- Sound: synthesized with Web Audio, no audio files ---------- */
+const sound = {
+  on: store.get('vuon-rau-sound') !== 'off',
+  ctx: null,
+  ensure() {
+    if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; this.ctx = new AC(); }
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+    return this.ctx;
+  },
+  tone(ctx, t0, freq, dur, type = 'triangle', vol = 0.16, slideTo = 0) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t0);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g).connect(ctx.destination);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  },
+  play(name, arg = 0) {
+    if (!this.on) return;
+    const ctx = this.ensure(); if (!ctx) return;
+    const t = ctx.currentTime + 0.01, T = (dt, ...a) => this.tone(ctx, t + dt, ...a);
+    switch (name) {
+      case 'select': T(0, 660, 0.07, 'triangle', 0.1); break;
+      case 'match': { const f = 523.25 * Math.pow(2, Math.min(arg, 7) * 2 / 12); T(0, f, 0.12); T(0.07, f * 1.26, 0.18); break; }
+      case 'wrong': T(0, 196, 0.2, 'square', 0.05, 123); break;
+      case 'hint': T(0, 880, 0.1, 'sine', 0.12); T(0.09, 1175, 0.14, 'sine', 0.12); break;
+      case 'shuffle': T(0, 260, 0.28, 'sawtooth', 0.04, 880); break;
+      case 'win': [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => T(i * 0.11, f, 0.22)); break;
+      case 'lose': [392, 329.63, 261.63].forEach((f, i) => T(i * 0.2, f, 0.3, 'triangle', 0.14)); break;
+    }
+  }
+};
+function updateSoundBtn() {
+  const b = $('btnSound');
+  b.setAttribute('aria-pressed', String(sound.on));
+  b.title = sound.on ? 'Tắt âm thanh' : 'Bật âm thanh';
+  $('icSoundOn').toggleAttribute('hidden', !sound.on); $('icSoundOff').toggleAttribute('hidden', sound.on);
+}
+
+function shuffleArr(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function levelConfig(n) {
+  return { rule: RULES[(n - 1) % RULES.length], par: Math.max(180, 420 - (n - 1) * 15), kinds: Math.min(PRODUCE.length, 28 + n) };
+}
+
+const START_SHUFFLES = 10;
+const MAX_COMBO = 5;   // combo x5 = 30 điểm/cặp, không tăng thêm
+function newLevel(n, score, shuffles = START_SHUFFLES) {
+  const portrait = window.innerWidth < window.innerHeight && window.innerWidth < 760;
+  const R = portrait ? 16 : 9, C = portrait ? 9 : 16, W = C + 2, H = R + 2;
+  const { par, kinds } = levelConfig(n);
+  const pool = shuffleArr([...PRODUCE.keys()]).slice(0, kinds);
+  const bag = [];
+  for (let p = 0; p < (R * C) / 2; p++) { const k = pool[p % kinds]; bag.push(k, k); }
+  shuffleArr(bag);
+  const grid = new Array(W * H).fill(0), types = [0];
+  let id = 1;
+  for (let r = 1; r <= R; r++) for (let c = 1; c <= C; c++) { grid[r * W + c] = id; types[id] = bag[id - 1]; id++; }
+  S = { level: n, R, C, W, H, portrait, grid, types, par, elapsed: 0, started: false, done: false,
+        hints: 3, shuffles, levelStartShuffles: shuffles, score, levelStartScore: score, left: R * C };
+  ensureMovable(false);
+  sel = null; combo = 0; lastMatchAt = -Infinity; busy = false; paused = false;
+  hideOverlay();
+  renderAll();
+}
+
+/* ---------- Path finding: at most 3 straight segments through empty cells, border ring allowed ---------- */
+const DIRS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+function findPath(ai, bi) {
+  const { W, H, grid } = S;
+  const seg = new Array(W * H).fill(99), par = new Array(W * H).fill(-1);
+  seg[ai] = 0;
+  let frontier = [ai];
+  for (let k = 1; k <= 3; k++) {
+    const next = [];
+    for (const idx of frontier) {
+      const r0 = Math.floor(idx / W), c0 = idx % W;
+      for (const [dr, dc] of DIRS) {
+        let r = r0 + dr, c = c0 + dc;
+        while (r >= 0 && r < H && c >= 0 && c < W) {
+          const i = r * W + c;
+          if (i === bi) { par[bi] = idx; return build(bi); }
+          if (grid[i] !== 0) break;
+          if (seg[i] > k) { seg[i] = k; par[i] = idx; next.push(i); }
+          r += dr; c += dc;
+        }
+      }
+    }
+    frontier = next;
+  }
+  return null;
+  function build(i) { const pts = []; while (i !== -1) { pts.push(i); if (i === ai) break; i = par[i]; } return pts.reverse(); }
+}
+function findAnyPair() {
+  const groups = new Map();
+  S.grid.forEach((id, i) => { if (id) { const t = S.types[id]; if (!groups.has(t)) groups.set(t, []); groups.get(t).push(i); } });
+  for (const list of groups.values())
+    for (let a = 0; a < list.length; a++)
+      for (let b = a + 1; b < list.length; b++)
+        if (findPath(list[a], list[b])) return [list[a], list[b]];
+  return null;
+}
+function shuffleRemaining() {
+  const pos = [], ids = [];
+  S.grid.forEach((id, i) => { if (id) { pos.push(i); ids.push(id); } });
+  shuffleArr(ids);
+  pos.forEach((p, j) => { S.grid[p] = ids[j]; });
+}
+function ensureMovable(animate) {
+  if (S.left === 0) return false;
+  let tries = 0, shuffled = false;
+  while (!findAnyPair() && tries++ < 60) { shuffleRemaining(); shuffled = true; }
+  if (shuffled && animate) relayout();
+  return shuffled;
+}
+
+/* ---------- Board shifting rules ---------- */
+function compact(cells, towardEnd) {
+  const vals = cells.map(i => S.grid[i]).filter(Boolean);
+  const out = new Array(cells.length).fill(0), off = towardEnd ? cells.length - vals.length : 0;
+  vals.forEach((v, j) => { out[off + j] = v; });
+  cells.forEach((i, j) => { S.grid[i] = out[j]; });
+}
+function applyRule() {
+  const { R, C, W } = S, key = levelConfig(S.level).rule.key;
+  if (key === 'none') return;
+  const col = c => Array.from({ length: R }, (_, k) => (k + 1) * W + c);
+  const row = r => Array.from({ length: C }, (_, k) => r * W + k + 1);
+  const hr = Math.floor(R / 2), hc = Math.floor(C / 2);
+  if (['down', 'up', 'splitV', 'joinV'].includes(key)) {
+    for (let c = 1; c <= C; c++) {
+      const cells = col(c);
+      if (key === 'down') compact(cells, true);
+      else if (key === 'up') compact(cells, false);
+      else { compact(cells.slice(0, hr), key === 'joinV'); compact(cells.slice(hr), key === 'splitV'); }
+    }
+  } else {
+    for (let r = 1; r <= R; r++) {
+      const cells = row(r);
+      if (key === 'right') compact(cells, true);
+      else if (key === 'left') compact(cells, false);
+      else { compact(cells.slice(0, hc), key === 'joinH'); compact(cells.slice(hc), key === 'splitH'); }
+    }
+  }
+}
+
+/* ---------- Rendering ---------- */
+function renderAll() {
+  const { W, H, portrait } = S;
+  const tileAspect = portrait ? 1.0 : 1.12;
+  boardEl.style.setProperty('--W', W);
+  boardEl.style.setProperty('--H', H);
+  boardEl.style.setProperty('--ratio', (W / (H * tileAspect)).toFixed(4));
+  boardEl.style.aspectRatio = `${W} / ${(H * tileAspect).toFixed(3)}`;
+  pathsEl.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  pathsEl.innerHTML = '';
+  els.forEach(el => el.remove()); els.clear();
+  const frag = document.createDocumentFragment();
+  S.grid.forEach((id, i) => {
+    if (!id) return;
+    const [emo, name] = PRODUCE[S.types[id]];
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'tile'; b.dataset.id = id;
+    b.setAttribute('aria-label', name);
+    b.innerHTML = `<span class="face">${emo}</span>`;
+    place(b, i);
+    els.set(id, b); frag.appendChild(b);
+  });
+  boardEl.appendChild(frag);
+  renderLevels();
+  updateHUD();
+}
+function place(el, idx) { el.style.setProperty('--r', Math.floor(idx / S.W)); el.style.setProperty('--c', idx % S.W); }
+function relayout() { S.grid.forEach((id, i) => { if (id && els.has(id)) place(els.get(id), i); }); }
+function drawPath(pts) {
+  const W = S.W;
+  const pl = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+  pl.setAttribute('points', pts.map(i => `${(i % W) + 0.5},${Math.floor(i / W) + 0.5}`).join(' '));
+  pathsEl.appendChild(pl);
+  setTimeout(() => pl.remove(), 500);
+}
+function fmt(t) { t = Math.floor(t); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; }
+function updateTime() {
+  const total = S.R * S.C;
+  $('timeFill').style.width = ((total - S.left) / total * 100).toFixed(2) + '%';
+  $('clock').textContent = fmt(S.elapsed);
+}
+function updateHUD() {
+  $('sLevel').textContent = S.level;
+  $('sLeft').textContent = S.left;
+  $('sScore').textContent = S.score;
+  if (S.score > best) { best = S.score; store.set('vuon-rau-best', String(best)); }
+  $('sBest').textContent = best;
+  $('cHint').textContent = S.hints; $('cShuffle').textContent = S.shuffles;
+  $('btnHint').disabled = S.hints <= 0; $('btnShuffle').disabled = S.shuffles <= 0;
+  const pb = $('btnPause'), pl = paused ? 'Tiếp tục' : 'Tạm dừng';
+  pb.title = pl; pb.setAttribute('aria-label', pl);
+  $('icPause').toggleAttribute('hidden', paused); $('icPlay').toggleAttribute('hidden', !paused);
+  updateTime();
+}
+function renderLevels() {
+  const cur = (S.level - 1) % RULES.length;
+  $('levelRows').innerHTML = RULES.map((r, i) =>
+    `<tr class="${i === cur ? 'now' : ''}"><td>${i + 1}</td><td class="ic">${icon(r.key)}</td><td>${r.name}</td><td class="desc">${r.desc}</td></tr>`).join('');
+}
+function renderShapes() {
+  const shapes = [
+    ['Thẳng', '0.5,1.5 4.5,1.5', [[0, 1], [4, 1]]],
+    ['Chữ L, rẽ 1 lần', '0.5,0.5 3.5,0.5 3.5,2.5', [[0, 0], [3, 2]]],
+    ['Chữ Z, rẽ 2 lần', '0.5,0.5 2.5,0.5 2.5,2.5 4.5,2.5', [[0, 0], [4, 2]]],
+    ['Chữ U, vòng ra viền', '1.5,2.5 1.5,0.5 3.5,0.5 3.5,2.5', [[1, 2], [3, 2]]]
+  ];
+  $('shapes').innerHTML = shapes.map(([label, pts, ends]) => {
+    const blocks = label.startsWith('Chữ U') ? '<rect x="2.1" y="2.1" width=".8" height=".8" rx=".12" fill="var(--tile-edge)"/>' : '';
+    const tiles = ends.map(([c, r]) => `<rect x="${c + .1}" y="${r + .1}" width=".8" height=".8" rx=".12" fill="var(--tile)"/><text x="${c + .5}" y="${r + .64}" font-size=".5" text-anchor="middle" font-family="var(--font-emoji)">🥕</text>`).join('');
+    return `<figure><svg viewBox="0 0 5 3" role="img" aria-label="${label}">${blocks}<polyline points="${pts}" fill="none" stroke="var(--path)" stroke-width=".12" stroke-linejoin="round" stroke-linecap="round"/>${tiles}</svg>${label}</figure>`;
+  }).join('');
+}
+
+/* ---------- Interaction ---------- */
+function toast(msg) {
+  toastEl.textContent = msg; toastEl.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1600);
+}
+function clearHint() { clearTimeout(hintTimer); boardEl.querySelectorAll('.tile.hint').forEach(e => e.classList.remove('hint')); }
+function setSel(id) {
+  if (sel !== null && els.has(sel)) els.get(sel).classList.remove('sel');
+  sel = id;
+  if (id !== null) els.get(id).classList.add('sel');
+}
+function wrong(id) { const el = els.get(id); el.classList.remove('wrong'); void el.offsetWidth; el.classList.add('wrong'); }
+
+function onTile(id) {
+  if (busy || paused || S.done) return;
+  if (!S.started) { S.started = true; lastTick = performance.now(); }
+  if (sel === null) { setSel(id); sound.play('select'); return; }
+  if (sel === id) { setSel(null); return; }
+  const a = S.grid.indexOf(sel), b = S.grid.indexOf(id);
+  if (S.types[sel] !== S.types[id]) { wrong(id); sound.play('wrong'); setSel(id); return; }
+  const path = findPath(a, b);
+  if (!path) { wrong(id); sound.play('wrong'); toast('Không nối được: cần rẽ quá 2 lần'); setSel(id); return; }
+  clearHint();
+  busy = true;
+  drawPath(path);
+  const e1 = els.get(sel), e2 = els.get(id), id1 = sel;
+  e1.classList.remove('sel'); e1.classList.add('gone'); e2.classList.add('gone');
+  S.grid[a] = 0; S.grid[b] = 0; S.left -= 2; sel = null;
+  const now = performance.now();
+  combo = now - lastMatchAt < 3500 ? Math.min(combo + 1, MAX_COMBO - 1) : 0; lastMatchAt = now;
+  S.score += 10 + combo * 5;
+  if (S.left > 0) sound.play('match', combo);
+  if (combo > 0) toast(`Combo x${combo + 1}  +${10 + combo * 5}`);
+  updateHUD();
+  setTimeout(() => {
+    e1.remove(); e2.remove(); els.delete(id1); els.delete(id);
+    applyRule(); relayout();
+    busy = false;
+    if (S.left === 0) { levelComplete(); return; }
+    if (!findAnyPair()) {
+      if (S.shuffles <= 0) { stuck(); return; }
+      S.shuffles--; ensureMovable(true); sound.play('shuffle');
+      toast(`Bàn bị kẹt, đã tự xáo (còn ${S.shuffles} lượt xáo)`);
+    }
+    updateHUD();
+  }, 260);
+}
+
+boardEl.addEventListener('click', e => {
+  const t = e.target.closest('.tile');
+  if (t) onTile(Number(t.dataset.id));
+});
+
+$('btnHint').addEventListener('click', () => {
+  if (S.hints <= 0 || paused || S.done || busy) return;
+  const p = findAnyPair(); if (!p) return;
+  if (!S.started) { S.started = true; lastTick = performance.now(); }
+  S.hints--; clearHint(); sound.play('hint');
+  p.forEach(i => els.get(S.grid[i]).classList.add('hint'));
+  hintTimer = setTimeout(clearHint, 2600);
+  updateHUD();
+});
+$('btnShuffle').addEventListener('click', () => {
+  if (S.shuffles <= 0 || paused || S.done || busy) return;
+  S.shuffles--; setSel(null); clearHint(); sound.play('shuffle');
+  shuffleRemaining(); ensureMovable(false); relayout(); updateHUD();
+});
+$('btnPause').addEventListener('click', () => { if (!S.done) (paused ? resume() : pause()); });
+$('btnNew').addEventListener('click', () => {
+  if (S.done) { newLevel(1, 0); return; }
+  const wasPaused = paused; pause(false);
+  showOverlay('Chơi ván mới?', 'Điểm hiện tại sẽ mất và bạn bắt đầu lại từ màn 1.', null, [
+    ['Ván mới', true, () => newLevel(1, 0)],
+    ['Chơi tiếp', false, () => { wasPaused ? pause() : resume(); }]
+  ]);
+});
+
+function pause(show = true) {
+  paused = true; boardEl.classList.add('veiled'); updateHUD();
+  if (show) showOverlay('Đang tạm dừng', 'Bàn được che lại để không nhìn trước.', null, [['Tiếp tục', true, resume]]);
+}
+function resume() { paused = false; hideOverlay(); boardEl.classList.remove('veiled'); lastTick = performance.now(); updateHUD(); }
+
+function showOverlay(title, text, nextRule, actions) {
+  overlayEl.innerHTML = '';
+  const card = document.createElement('div'); card.className = 'card';
+  card.innerHTML = `<h2>${title}</h2><p>${text}</p>` +
+    (nextRule ? `<div class="next">${icon(nextRule.key)}<div><b>Màn tiếp: ${nextRule.name}</b><span>${nextRule.desc}</span></div></div>` : '');
+  const row = document.createElement('div'); row.className = 'actions';
+  actions.forEach(([label, primary, fn]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (primary ? ' primary' : ''); b.textContent = label;
+    b.addEventListener('click', fn); row.appendChild(b);
+  });
+  card.appendChild(row); overlayEl.appendChild(card); overlayEl.hidden = false;
+  const first = row.querySelector('button'); if (first) first.focus({ preventScroll: true });
+}
+function hideOverlay() { overlayEl.hidden = true; overlayEl.innerHTML = ''; }
+
+function levelComplete() {
+  S.done = true;
+  const bonus = Math.max(0, Math.round(S.par - S.elapsed));
+  S.score += bonus; updateHUD();
+  S.shuffles += 1; updateHUD();
+  const n = S.level, score = S.score, shuffles = S.shuffles;
+  sound.play('win');
+  showOverlay(`Xong màn ${n}!`, `Thời gian ${fmt(S.elapsed)}. Thưởng tốc độ +${bonus} điểm, thêm 1 lượt xáo. Tổng điểm ${score}.`, levelConfig(n + 1).rule,
+    [[`Chơi màn ${n + 1}`, true, () => newLevel(n + 1, score, shuffles)]]);
+}
+function stuck() {
+  S.done = true; setSel(null); clearHint(); updateHUD();
+  const n = S.level, start = S.levelStartScore, startShuffles = S.levelStartShuffles;
+  sound.play('lose');
+  showOverlay('Thua màn', `Bàn bị kẹt và đã hết lượt xáo. Còn ${S.left} ô, chơi được ${fmt(S.elapsed)}.`, null, [
+    [`Chơi lại màn ${n}`, true, () => newLevel(n, start, startShuffles)],
+    ['Ván mới', false, () => newLevel(1, 0)]
+  ]);
+}
+
+setInterval(() => {
+  const now = performance.now();
+  if (S && S.started && !paused && !S.done && overlayEl.hidden) {
+    S.elapsed += (now - lastTick) / 1000;
+    updateTime();
+  }
+  lastTick = now;
+}, 200);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && S && S.started && !paused && !S.done && overlayEl.hidden) pause();
+});
+
+$('btnSound').addEventListener('click', () => {
+  sound.on = !sound.on;
+  store.set('vuon-rau-sound', sound.on ? 'on' : 'off');
+  updateSoundBtn();
+  sound.play('select');
+});
+
+updateSoundBtn();
+renderShapes();
+newLevel(1, 0);
+</script>
+</body>
+</html>
