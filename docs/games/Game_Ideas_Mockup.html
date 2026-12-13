@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ý Tưởng Game Mới</title>
+<link rel="icon" type="image/svg+xml" href="../../games/assets/logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600&family=Noto+Color+Emoji&display=swap">
+<style>
+/* Layout: idea board — five phone-frame mockups in a grid, each with how-to-play notes; same palette as the games */
+:root {
+  --bg: #e8eee0;
+  --surface: #f6f8f1;
+  --line: #cfd8c4;
+  --ink: #1d2a1b;
+  --muted: #5a6a54;
+  --board: #2d5a36;
+  --tile: #fbf6e8;
+  --tile-edge: #d6c59c;
+  --sel: #ffe08a;
+  --sel-edge: #e0a92a;
+  --path: #ffd23f;
+  --accent: #cf4527;
+  --frame: #1d2a1b;
+  --soil: #ead9b8;
+  --soil-edge: #d2bd94;
+  --grass: #7db35c;
+  --grass-edge: #5e9443;
+  --font-display: "Baloo 2", "Be Vietnam Pro", system-ui, sans-serif;
+  --font-body: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-emoji: "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Emoji", sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1240px; margin: 0 auto; padding-block: 28px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 28px; }
+header h1 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: clamp(1.9rem, 4.5vw, 2.6rem); line-height: 1.05; }
+header h1 b { color: var(--accent); }
+header p { margin: 8px 0 0; color: var(--muted); max-width: 70ch; }
+
+.ideas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 24px; }
+.idea { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px; display: grid; gap: 14px; align-content: start; min-width: 0; }
+.idea.pick { border: 2px solid var(--accent); }
+.top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.top h2 { margin: 0; font-family: var(--font-display); font-size: 1.45rem; line-height: 1.1; }
+.top h2 span { color: var(--muted); font-size: 1rem; font-weight: 600; margin-right: 6px; }
+.tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.tag { font-size: 0.72rem; font-weight: 600; padding: 3px 9px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.tag.pick { background: var(--accent); border-color: var(--accent); color: #fff; }
+.idea ul { margin: 0; padding-left: 1.1em; display: grid; gap: 4px; font-size: 0.9rem; }
+.idea li::marker { color: var(--accent); }
+
+/* Phone frame */
+.phone { width: 100%; max-width: 320px; margin: 0 auto; background: var(--bg); border: 9px solid var(--frame); border-radius: 30px; padding: 16px 12px 14px;
+  display: grid; gap: 10px; box-shadow: 0 16px 34px rgba(20, 40, 20, .18); container-type: inline-size; }
+.mhead { display: flex; justify-content: space-between; align-items: flex-end; gap: 6px; }
+.mhead .t { display: grid; line-height: 1.1; }
+.mhead small { font-size: 0.62rem; color: var(--muted); }
+.mhead b { font-family: var(--font-display); font-size: 1.15rem; }
+.mstats { display: flex; gap: 8px; }
+.mstat { display: grid; text-align: right; line-height: 1.1; }
+.mstat span { font-size: 0.55rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.mstat strong { font-family: var(--font-display); font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+.mstat strong.e { font-family: var(--font-emoji); font-size: 0.9rem; }
+.mbar { display: flex; justify-content: flex-end; gap: 6px; }
+.mbtn { position: relative; width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); display: grid; place-items: center; font-size: 0.85rem; color: var(--ink); }
+.mbtn i { position: absolute; top: -6px; right: -6px; font: 600 0.58rem/1 var(--font-display); background: var(--accent); color: #fff; border-radius: 99px; padding: 2px 4px; font-style: normal; }
+.mbar .grow { flex: 1; align-self: center; height: 6px; border-radius: 9px; background: var(--line); overflow: hidden; }
+.mbar .grow > div { height: 100%; background: var(--board); }
+.mbar .clock { align-self: center; font: 600 0.8rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.note { font-size: 0.72rem; color: var(--muted); text-align: center; }
+.emo { font-family: var(--font-emoji); }
+
+/* 1. Vườn Lớn Lên */
+.g2048 { display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr); gap: 6px; padding: 6px; background: #b99a6b; border-radius: 12px; aspect-ratio: 1; }
+.g2048 > div { border-radius: 8px; background: #d9c39a; display: grid; place-items: center; align-content: center; gap: 1px; }
+.g2048 .e { font-family: var(--font-emoji); font-size: calc(100cqw / 4 * 0.38); line-height: 1; }
+.g2048 small { font-size: 0.52rem; font-weight: 600; color: #3b3324; white-space: nowrap; }
+.g2048 .pop { box-shadow: 0 0 0 3px var(--path); }
+.journey { display: flex; justify-content: center; gap: 1px; font-family: var(--font-emoji); font-size: 0.8rem; }
+.journey span { width: 19px; height: 19px; flex: none; display: grid; place-items: center; border-radius: 5px; background: var(--surface); }
+.journey .lock { font-family: var(--font-display); color: var(--muted); font-size: 0.7rem; background: var(--line); }
+
+/* 2. Bắt Sâu */
+.mine { display: grid; grid-template-columns: repeat(9, 1fr); grid-template-rows: repeat(9, 1fr); gap: 2px; padding: 4px; background: var(--board); border-radius: 10px; aspect-ratio: 1; }
+.mine > div { border-radius: 3px; display: grid; place-items: center; font: 800 calc(100cqw / 9 * 0.48)/1 var(--font-display); }
+.mine .g { background: var(--grass); box-shadow: inset 0 -3px 0 var(--grass-edge); }
+.mine .s { background: var(--soil); }
+.mine .f { background: var(--grass); box-shadow: inset 0 -3px 0 var(--grass-edge); font-family: var(--font-emoji); font-size: calc(100cqw / 9 * 0.45); }
+.mine .n1 { color: #2f6e3b; } .mine .n2 { color: #1f5fa8; } .mine .n3 { color: #c4321a; } .mine .n4 { color: #6b3fa0; }
+
+/* 3. Lật Thẻ */
+.memory { display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr); gap: 7px; aspect-ratio: 1; }
+.memory > div { border-radius: 10px; display: grid; place-items: center; font-family: var(--font-emoji); font-size: calc(100cqw / 4 * 0.4); }
+.memory .back { background: var(--board) radial-gradient(circle at 50% 50%, rgba(255,255,255,.12) 0 30%, transparent 31%); box-shadow: inset 0 -4px 0 rgba(0,0,0,.25); }
+.memory .back::after { content: "🌱"; font-size: calc(100cqw / 4 * 0.26); opacity: .55; }
+.memory .up { background: var(--tile); border: 2px solid var(--sel-edge); box-shadow: 0 0 0 3px var(--sel); transform: translateY(-3px); }
+.memory .done { background: var(--tile); border: 1px solid var(--tile-edge); opacity: .45; }
+
+/* 4. Chợ Ghép Ba */
+.goal { display: flex; gap: 6px; }
+.goal div { flex: 1; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 5px 8px; display: grid; line-height: 1.15; }
+.goal span { font-size: 0.55rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.goal strong { font-family: var(--font-display); font-size: 0.95rem; }
+.goal strong .emo { font-size: 0.85rem; }
+.m3wrap { position: relative; }
+.match3 { display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(7, 1fr); gap: 3px; padding: 5px; background: var(--board); border-radius: 12px; aspect-ratio: 1; }
+.match3 > div { background: var(--tile); border-radius: 6px; display: grid; place-items: center; font-family: var(--font-emoji); font-size: calc(100cqw / 7 * 0.52); box-shadow: inset 0 -2px 0 var(--tile-edge); }
+.match3 .hl { background: var(--sel); box-shadow: 0 0 0 2px var(--sel-edge); }
+.m3wrap svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* 5. Tranh Ô Số */
+.nono { display: grid; grid-template-columns: 2.3fr repeat(10, 1fr); grid-template-rows: 2.4fr repeat(10, 1fr); gap: 1px; background: var(--line); border: 2px solid var(--ink); border-radius: 6px; overflow: hidden; aspect-ratio: 1; }
+.nono > div { background: var(--tile); display: grid; place-items: center; font: 700 calc(100cqw / 13 * 0.46)/1.05 var(--font-display); color: var(--ink); }
+.nono .cc { place-items: end center; padding-bottom: 2px; text-align: center; white-space: pre; background: var(--surface); }
+.nono .rc { place-items: center end; padding-right: 3px; background: var(--surface); letter-spacing: .02em; }
+.nono .done { color: #a4ae9c; }
+.nono .on { background: var(--ink); }
+.nono .x { color: #b9a98a; font-weight: 600; }
+.nono .bl { border-left: 1px solid var(--ink); }
+.nono .bt { border-top: 1px solid var(--ink); }
+.reveal { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 0.72rem; color: var(--muted); }
+.pix { display: grid; grid-template-columns: repeat(10, 5px); gap: 0; }
+.pix i { width: 5px; height: 5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Ý tưởng <b>game mới</b> cho Vườn Trò Chơi</h1>
+    <p>Hình minh hoạ 5 game đề xuất, mỗi game là một màn hình điện thoại đang chơi dở. Đây chỉ là bản vẽ để hình dung, chưa bấm chơi được. Màu và font dùng chung với Vườn Rau và Sudoku.</p>
+  </header>
+
+  <main class="ideas">
+    <!-- 1 -->
+    <section class="idea pick">
+      <div class="top"><h2><span>1</span>Vườn Lớn Lên</h2><div class="tags"><span class="tag pick">Đề xuất làm trước</span><span class="tag">Gộp ô · ít công</span></div></div>
+      <div class="phone">
+        <div class="mhead"><div class="t"><small>← Vườn Trò Chơi</small><b>Vườn Lớn Lên</b></div>
+          <div class="mstats"><div class="mstat"><span>Điểm</span><strong>1.284</strong></div><div class="mstat"><span>Kỷ lục</span><strong>5.920</strong></div><div class="mstat"><span>Cao nhất</span><strong class="e">🧺</strong></div></div></div>
+        <div class="mbar"><span class="mbtn">↶<i>3</i></span><span class="mbtn">⟳</span><span class="mbtn">🔊</span></div>
+        <div class="g2048" id="g2048"></div>
+        <div class="journey" id="journey"></div>
+        <div class="note">Hành trình: giai đoạn đã mở khoá / chưa mở khoá</div>
+      </div>
+      <ul>
+        <li>Vuốt để mọi ô trượt về một phía.</li>
+        <li>Hai ô cùng giai đoạn chạm nhau thì lớn lên một bậc: 🫘 + 🫘 → 🌱, 🌸 + 🌸 → 🍏.</li>
+        <li>Mỗi lượt mọc thêm một hạt. Mục tiêu là trồng được 🌳 Cây cổ thụ, bàn đầy là thua.</li>
+      </ul>
+    </section>
+
+    <!-- 2 -->
+    <section class="idea">
+      <div class="top"><h2><span>2</span>Bắt Sâu</h2><div class="tags"><span class="tag">Suy luận · ít công</span></div></div>
+      <div class="phone">
+        <div class="mhead"><div class="t"><small>← Vườn Trò Chơi</small><b>Bắt Sâu</b></div>
+          <div class="mstats"><div class="mstat"><span>Sâu còn</span><strong>8 🐛</strong></div><div class="mstat"><span>Ruộng</span><strong>9×9</strong></div></div></div>
+        <div class="mbar"><span class="clock">1:24</span><span class="grow"><div style="width:46%"></div></span><span class="mbtn">🚩</span><span class="mbtn">⟳</span><span class="mbtn">🔊</span></div>
+        <div class="mine" id="mine"></div>
+        <div class="note">Cỏ xanh: chưa đào · Đất nâu: đã đào · 🚩 nghi có sâu</div>
+      </div>
+      <ul>
+        <li>Chạm vào ô cỏ để đào đất. Số hiện ra cho biết 8 ô xung quanh có mấy con sâu.</li>
+        <li>Chạm giữ (hoặc bật nút 🚩) để cắm cờ chỗ nghi có sâu.</li>
+        <li>Đào hết đất sạch là thắng. Đào trúng sâu là mất mùa.</li>
+      </ul>
+    </section>
+
+    <!-- 3 -->
+    <section class="idea">
+      <div class="top"><h2><span>3</span>Lật Thẻ Rau Củ</h2><div class="tags"><span class="tag">Trí nhớ · rất ít công</span></div></div>
+      <div class="phone">
+        <div class="mhead"><div class="t"><small>← Vườn Trò Chơi</small><b>Lật Thẻ Rau Củ</b></div>
+          <div class="mstats"><div class="mstat"><span>Lượt</span><strong>12</strong></div><div class="mstat"><span>Cặp</span><strong>5/8</strong></div><div class="mstat"><span>Kỷ lục</span><strong>14 lượt</strong></div></div></div>
+        <div class="mbar"><span class="clock">0:48</span><span class="grow"><div style="width:62%"></div></span><span class="mbtn">⟳</span><span class="mbtn">🔊</span></div>
+        <div class="memory" id="memory"></div>
+        <div class="note">Đang lật 2 thẻ 🥕 và 🍆, không giống nhau nên sẽ úp lại</div>
+      </div>
+      <ul>
+        <li>Mỗi lượt lật 2 thẻ. Giống nhau thì giữ lại, khác nhau thì úp xuống.</li>
+        <li>Nhớ vị trí các thẻ đã thấy để tìm cặp với ít lượt nhất.</li>
+        <li>Bàn lớn dần qua các mức: 4×4 → 4×5 → 6×6.</li>
+      </ul>
+    </section>
+
+    <!-- 4 -->
+    <section class="idea">
+      <div class="top"><h2><span>4</span>Chợ Ghép Ba</h2><div class="tags"><span class="tag">Ghép 3 · nhiều công</span></div></div>
+      <div class="phone">
+        <div class="mhead"><div class="t"><small>← Vườn Trò Chơi</small><b>Chợ Ghép Ba</b></div>
+          <div class="mstats"><div class="mstat"><span>Màn</span><strong>7</strong></div><div class="mstat"><span>Điểm</span><strong>2.340</strong></div></div></div>
+        <div class="goal"><div><span>Mục tiêu</span><strong><span class="emo">🥕</span> 12/20 · <span class="emo">🌽</span> 8/10</strong></div><div style="flex:0 0 auto"><span>Lượt còn</span><strong>14</strong></div></div>
+        <div class="m3wrap"><div class="match3" id="match3"></div>
+          <svg viewBox="0 0 7 7" preserveAspectRatio="none" aria-hidden="true"><path d="M3.5 2.75 V3.25" stroke="#cf4527" stroke-width="0.09" stroke-linecap="round" fill="none"/><path d="M3.32 2.98 L3.5 2.72 L3.68 2.98 M3.32 3.02 L3.5 3.28 L3.68 3.02" stroke="#cf4527" stroke-width="0.07" fill="none" stroke-linejoin="round"/></svg></div>
+        <div class="note">Đổi chỗ 🥕 với 🍆 ở dưới để có 3 🥕 thẳng hàng</div>
+      </div>
+      <ul>
+        <li>Đổi chỗ 2 ô cạnh nhau để có từ 3 rau củ giống nhau thẳng hàng. Hàng đó biến mất, ô phía trên rơi xuống.</li>
+        <li>Mỗi màn có mục tiêu thu hoạch và số lượt giới hạn.</li>
+        <li>Ghép 4 hoặc 5 ô tạo ô đặc biệt, ví dụ 🧺 dọn sạch cả một hàng.</li>
+      </ul>
+    </section>
+
+    <!-- 5 -->
+    <section class="idea">
+      <div class="top"><h2><span>5</span>Tranh Ô Số</h2><div class="tags"><span class="tag">Giải đố · vừa công</span></div></div>
+      <div class="phone">
+        <div class="mhead"><div class="t"><small>← Vườn Trò Chơi</small><b>Tranh Ô Số</b></div>
+          <div class="mstats"><div class="mstat"><span>Tranh</span><strong>3/20</strong></div><div class="mstat"><span>Cỡ</span><strong>10×10</strong></div></div></div>
+        <div class="mbar"><span class="clock">3:10</span><span class="grow"><div style="width:58%"></div></span><span class="mbtn">■</span><span class="mbtn">✕</span><span class="mbtn">↶</span><span class="mbtn">🔊</span></div>
+        <div class="nono" id="nono"></div>
+        <div class="reveal"><span>Giải xong sẽ hiện tranh màu:</span><span class="pix" id="pix"></span></div>
+      </div>
+      <ul>
+        <li>Số đầu mỗi hàng, cột cho biết các đoạn ô tô liền nhau. Ví dụ "2 2" nghĩa là 2 ô tô, ít nhất 1 ô trống, rồi 2 ô tô.</li>
+        <li>Tô ô ■ hoặc đánh dấu ✕ những ô chắc chắn trống.</li>
+        <li>Giải xong, bức tranh rau củ dạng pixel hiện màu (ảnh trên là quả cà chua).</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script>
+// 1. Vườn Lớn Lên — stage tiles on a 4×4 plot
+const STAGES = [
+  ['🫘', 'Hạt giống', '#ead9b8'], ['🌱', 'Nảy mầm', '#e1efcd'], ['🌿', 'Cây non', '#cfe6ae'], ['🪴', 'Cây con', '#b6d98f'],
+  ['🌷', 'Nở nụ', '#f7d7de'], ['🌸', 'Ra hoa', '#f2b9c7'], ['🍏', 'Quả non', '#d9ef9b'], ['🍎', 'Quả chín', '#f6b4a1'],
+  ['🧺', 'Thu hoạch', '#f3dc8f'], ['🌲', 'Trưởng thành', '#9fcf9a'], ['🌳', 'Cổ thụ', '#ffd84a'], ['🏡', 'Khu vườn', '#86b57f'], ['🏞️', 'Cánh rừng', '#6f9e6f']
+];
+const plot = [[2, 0, 1, 0], [6, 3, 0, 1], [8, 4, 2, 0], [9, 5, 3, 2]];
+document.getElementById('g2048').innerHTML = plot.flat().map((s, k) => {
+  if (!s) return '<div></div>';
+  const [e, n, c] = STAGES[s - 1];
+  return `<div class="${k === 12 ? 'pop' : ''}" style="background:${c}"><span class="e">${e}</span><small>${n}</small></div>`;
+}).join('');
+document.getElementById('journey').innerHTML = STAGES.map(([e], k) => k < 9 ? `<span>${e}</span>` : '<span class="lock">?</span>').join('');
+
+// 2. Bắt Sâu — consistent numbers from fixed pest positions, flood-opened area
+(function () {
+  const N = 9, pests = [[0, 7], [1, 1], [2, 5], [3, 0], [4, 7], [5, 3], [6, 8], [7, 1], [8, 5], [6, 6]];
+  const isPest = (r, c) => pests.some(([a, b]) => a === r && b === c);
+  const count = (r, c) => { let n = 0; for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if ((dr || dc) && isPest(r + dr, c + dc)) n++; return n; };
+  const open = new Set(), stack = [[3, 3]];
+  while (stack.length) {
+    const [r, c] = stack.pop(), k = r * N + c;
+    if (r < 0 || c < 0 || r >= N || c >= N || open.has(k) || isPest(r, c)) continue;
+    open.add(k);
+    if (count(r, c) === 0) for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (dr || dc) stack.push([r + dr, c + dc]);
+  }
+  const flags = new Set([5 * N + 3, 2 * N + 5]);
+  let html = '';
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const k = r * N + c;
+    if (flags.has(k)) html += '<div class="f">🚩</div>';
+    else if (open.has(k)) { const n = count(r, c); html += `<div class="s n${n}">${n || ''}</div>`; }
+    else html += '<div class="g"></div>';
+  }
+  document.getElementById('mine').innerHTML = html;
+})();
+
+// 3. Lật Thẻ — 4×4 cards: done pairs faded, two face-up, rest face-down
+(function () {
+  const cards = ['🍓', 'back', '🥕', 'back', 'back', '🍋', 'back', '🍓', '🌽', 'back', 'back', '🍆', 'back', '🌽', '🍋', 'back'];
+  const done = new Set([0, 7, 5, 14, 8, 13]), up = new Set([2, 11]);
+  document.getElementById('memory').innerHTML = cards.map((c, k) =>
+    c === 'back' ? '<div class="back"></div>' : `<div class="${up.has(k) ? 'up' : done.has(k) ? 'done' : ''}">${c}</div>`).join('');
+})();
+
+// 4. Chợ Ghép Ba — seeded grid with no ready-made runs, plus one swap that makes a carrot line
+(function () {
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const T = ['🍅', '🥕', '🌽', '🍆', '🥦', '🍋'], N = 7, g = [];
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    let t;
+    do { t = T[Math.floor(rnd() * T.length)]; } while (
+      (c >= 2 && g[r * N + c - 1] === t && g[r * N + c - 2] === t) || (r >= 2 && g[(r - 1) * N + c] === t && g[(r - 2) * N + c] === t));
+    g.push(t);
+  }
+  // row 2: 🥕 🥕 [🍆] ; carrot waiting below the eggplant
+  g[2 * N + 1] = '🥕'; g[2 * N + 2] = '🥕'; g[2 * N + 3] = '🍆'; g[3 * N + 3] = '🥕'; g[2 * N + 0] = '🍅'; g[2 * N + 4] = '🌽';
+  const hl = new Set([2 * N + 1, 2 * N + 2, 2 * N + 3, 3 * N + 3]);
+  document.getElementById('match3').innerHTML = g.map((t, k) => `<div class="${hl.has(k) ? 'hl' : ''}">${t}</div>`).join('');
+})();
+
+// 5. Tranh Ô Số — 10×10 tomato picture; clues computed from the picture
+(function () {
+  const pic = [
+    '....GG....', '...GGGG...', '..RRGGRR..', '.RRRRRRRR.', 'RRRRRRRRRR',
+    'RRRRRRRRRR', 'RRRWRRRRRR', '.RRRRRRRR.', '..RRRRRR..', '...RRRR...'
+  ];
+  const on = (r, c) => pic[r][c] !== '.';
+  const runs = arr => { const out = []; let n = 0; arr.forEach(v => { if (v) n++; else if (n) { out.push(n); n = 0; } }); if (n) out.push(n); return out.length ? out : [0]; };
+  const rowClue = r => runs([...Array(10)].map((_, c) => on(r, c)));
+  const colClue = c => runs([...Array(10)].map((_, r) => on(r, c)));
+  const solvedRows = 6;
+  const filled = (r, c) => r < solvedRows ? on(r, c) : (r === 6 && c <= 5 && on(r, c));
+  const crossed = (r, c) => !on(r, c) && r < 3;
+  let html = '<div class="cc"></div>';
+  for (let c = 0; c < 10; c++) html += `<div class="cc${c === 5 ? ' bl' : ''}">${colClue(c).join('\n')}</div>`;
+  for (let r = 0; r < 10; r++) {
+    html += `<div class="rc${r < solvedRows ? ' done' : ''}${r === 5 ? ' bt' : ''}">${rowClue(r).join(' ')}</div>`;
+    for (let c = 0; c < 10; c++) {
+      const cls = [filled(r, c) ? 'on' : '', crossed(r, c) ? 'x' : '', c === 5 ? 'bl' : '', r === 5 ? 'bt' : ''].filter(Boolean).join(' ');
+      html += `<div class="${cls}">${crossed(r, c) ? '✕' : ''}</div>`;
+    }
+  }
+  document.getElementById('nono').innerHTML = html;
+  const colors = { R: '#d9412b', G: '#4f9a3a', W: '#f6b4a1', '.': 'transparent' };
+  document.getElementById('pix').innerHTML = pic.join('').split('').map(ch => `<i style="background:${colors[ch]}"></i>`).join('');
+})();
+</script>
+</body>
+</html>

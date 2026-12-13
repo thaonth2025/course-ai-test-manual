@@ -1,0 +1,670 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chợ Ghép Ba</title>
+<link rel="icon" type="image/svg+xml" href="../assets/logo.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta name="theme-color" content="#2d5a36">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600&family=Noto+Color+Emoji&display=swap">
+<style>
+/* Layout: same shell as the other games — HUD, goal chips + toolbar, 8×8 market board, rules below */
+:root {
+  --bg: #e8eee0;
+  --surface: #f6f8f1;
+  --line: #cfd8c4;
+  --ink: #1d2a1b;
+  --muted: #5a6a54;
+  --board: #2d5a36;
+  --accent: #cf4527;
+  --accent-ink: #ffffff;
+  --tile: #fbf6e8;
+  --tile-edge: #d6c59c;
+  --weed: #cfeaa8;
+  --weed-edge: #7fb35c;
+  --sel: #ffe08a;
+  --sel-edge: #e0a92a;
+  --gold: #ffd23f;
+  --font-display: "Baloo 2", "Be Vietnam Pro", system-ui, sans-serif;
+  --font-body: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-emoji: "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Emoji", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111912; --surface: #19241a; --line: #2b3a2c; --ink: #e5eddf; --muted: #9db098;
+    --board: #1d3b24; --accent: #ec6a48; --accent-ink: #1a0f0b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111912; --surface: #19241a; --line: #2b3a2c; --ink: #e5eddf; --muted: #9db098;
+  --board: #1d3b24; --accent: #ec6a48; --accent-ink: #1a0f0b;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 14px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 12px; }
+
+.hud { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 20px; }
+.brand { display: grid; gap: 2px; min-width: 0; }
+.back { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); text-decoration: none; font-size: 0.85rem; font-weight: 500; width: fit-content; }
+.back img { width: 20px; height: 20px; }
+.back:hover { color: var(--ink); }
+.back:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.brand h1 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: clamp(1.6rem, 3.4vw, 2.1rem); line-height: 1; }
+.brand h1 b { color: var(--accent); font-weight: 800; }
+.stats { display: flex; gap: 6px; }
+.stat { display: flex; flex-direction: column; padding: 4px 12px; border-left: 2px solid var(--line); min-width: 64px; }
+.stat:first-child { border-left: 0; padding-left: 0; }
+.stat span { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.stat strong { font-family: var(--font-display); font-size: 1.25rem; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stat strong.low { color: var(--accent); }
+
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding-top: 4px; }
+.goals { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 260px; min-width: 0; align-items: center; }
+.goals .lbl { font-size: 0.7rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-right: 2px; }
+.goal { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 99px; background: var(--surface); border: 1px solid var(--line);
+  font: 700 1rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.goal .emo { font-family: var(--font-emoji); font-size: 1.05rem; }
+.goal.ok { background: var(--board); border-color: var(--board); color: #fff; }
+.controls { display: flex; gap: 10px; margin-left: auto; }
+.btn { font: 600 0.92rem/1 var(--font-body); padding: 11px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.btn:disabled { opacity: .4; cursor: default; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.icon { position: relative; width: 44px; height: 44px; padding: 0; border-radius: 12px; }
+.btn.icon svg { width: 22px; height: 22px; }
+
+.play { position: relative; width: min(100%, 540px, max(300px, calc(100dvh - 280px))); margin-inline: auto; display: grid; gap: 8px; }
+.board { position: relative; width: 100%; aspect-ratio: 1; background: var(--board); border-radius: 14px; overflow: hidden; container-type: inline-size;
+  touch-action: none; user-select: none; -webkit-user-select: none; }
+.board::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.05) 50%, transparent 50%),
+  linear-gradient(90deg, rgba(255,255,255,.05) 50%, transparent 50%); background-size: 25% 25%; }
+.tile { position: absolute; width: 12.5%; height: 12.5%; left: calc(var(--c) * 12.5%); top: calc(var(--r) * 12.5%); padding: 2.5px; cursor: pointer;
+  transition: top .26s cubic-bezier(.35,.6,.35,1.05), left .16s ease, transform .2s, opacity .2s; z-index: 1; }
+.tile .f { position: relative; width: 100%; height: 100%; border-radius: 9px; background: var(--tile); box-shadow: inset 0 -3px 0 var(--tile-edge);
+  display: grid; place-items: center; font-family: var(--font-emoji); font-size: 30px; font-size: calc(100cqw / 8 * 0.56); line-height: 1; }
+.tile.w .f { background: var(--weed); box-shadow: inset 0 -3px 0 var(--weed-edge), inset 0 0 0 2px var(--weed-edge); }
+.tile.w .f::before { content: "🌿"; position: absolute; left: 3%; top: 2%; font-size: calc(100cqw / 8 * 0.2); opacity: .9; }
+.tile.sel { z-index: 3; }
+.tile.sel .f { background: var(--sel); box-shadow: 0 0 0 3px var(--sel-edge); }
+.tile.hint .f { animation: hint .8s ease-in-out infinite alternate; }
+.tile.clear { transform: scale(.2); opacity: 0; }
+.tile.new { animation: pop .3s ease-out; }
+.tile.bad { animation: shake .3s; }
+.tile .sp { position: absolute; right: 4%; bottom: 4%; min-width: 34%; padding: 1px 3px; border-radius: 99px; background: var(--accent); color: #fff;
+  font: 800 calc(100cqw / 8 * 0.18)/1.1 var(--font-display); text-align: center; }
+.tile.special .f { box-shadow: inset 0 -3px 0 var(--tile-edge), 0 0 0 2px var(--gold), 0 0 12px rgba(255, 210, 63, .7); }
+.tile.color .f { background: radial-gradient(circle, #fff6cf, #ffd84a); }
+@keyframes hint { to { transform: scale(1.1); box-shadow: 0 0 0 3px var(--gold); } }
+@keyframes pop { 0% { transform: scale(.3); } 70% { transform: scale(1.12); } }
+@keyframes shake { 25% { transform: translateX(-6%); } 75% { transform: translateX(6%); } }
+.flash { position: absolute; z-index: 4; pointer-events: none; background: rgba(255, 236, 150, .85); border-radius: 6px; animation: flash .35s ease-out forwards; }
+@keyframes flash { from { opacity: 1; } to { opacity: 0; } }
+.combo { position: absolute; z-index: 6; left: 50%; top: 42%; transform: translate(-50%, -50%); font: 800 clamp(1.6rem, 7cqw, 2.6rem)/1 var(--font-display);
+  color: #fff; text-shadow: 0 3px 0 var(--accent), 0 6px 18px rgba(0,0,0,.35); pointer-events: none; animation: combo .9s ease-out forwards; white-space: nowrap; }
+@keyframes combo { 0% { transform: translate(-50%, -30%) scale(.6); opacity: 0; } 20% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; } 100% { transform: translate(-50%, -90%) scale(1); opacity: 0; } }
+.hintline { text-align: center; font-size: 0.8rem; color: var(--muted); }
+
+.toast { position: absolute; top: 10px; left: 50%; transform: translate(-50%, -6px); z-index: 7; background: var(--ink); color: var(--bg);
+  padding: 6px 14px; border-radius: 99px; font-weight: 600; font-size: 0.88rem; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; white-space: nowrap; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.overlay { position: absolute; inset: -6px; z-index: 8; display: grid; place-items: center; padding: 8px; }
+.card { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; width: 100%; max-width: 400px;
+  max-height: 100%; overflow: auto; box-shadow: 0 18px 50px rgba(0,0,0,.28); display: grid; gap: 12px; text-align: center; }
+.card h2 { margin: 0; font-family: var(--font-display); font-size: 1.6rem; line-height: 1.15; }
+.card p { margin: 0; color: var(--muted); }
+.card .goalsBig { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.card .stars { font-family: var(--font-emoji); font-size: 2rem; letter-spacing: 4px; }
+.card .stars .off { filter: grayscale(1); opacity: .35; }
+.card .actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.lvgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.lv { aspect-ratio: 1; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; display: grid; place-items: center; align-content: center; gap: 2px; }
+.lv b { font: 800 1.3rem/1 var(--font-display); }
+.lv small { font-family: var(--font-emoji); font-size: 0.6rem; letter-spacing: 1px; min-height: 1em; }
+.lv:disabled { opacity: .4; cursor: default; }
+.lv.cur { border: 2px solid var(--accent); }
+.lv:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.record { color: var(--accent); font-weight: 700; }
+
+.rules { margin-top: 18px; padding-top: 22px; border-top: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
+.rules h2 { margin: 0 0 10px; font-family: var(--font-display); font-size: 1.35rem; }
+.rules ol { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; max-width: 62ch; }
+.rules li::marker { color: var(--accent); font-weight: 600; }
+.sptable { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.sptable th { text-align: left; font-size: 0.7rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; padding: 0 8px 6px; }
+.sptable td { padding: 7px 8px; border-top: 1px solid var(--line); vertical-align: top; }
+.sptable td:first-child { white-space: nowrap; font-weight: 600; }
+.sptable .emo { font-family: var(--font-emoji); }
+
+@media (max-width: 760px) {
+  .hud { flex-direction: column; align-items: stretch; }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; }
+  .stat { padding: 2px 0 2px 10px; min-width: 0; }
+  .stat:first-child { padding-left: 0; }
+  .stat strong { font-size: 1.1rem; }
+  .rules { grid-template-columns: 1fr; }
+  .tile { padding: 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile { transition: none; }
+  .tile.hint .f, .tile.new, .tile.bad, .combo { animation: none; }
+  .toast { transition: none; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hud">
+    <div class="brand">
+      <a class="back" href="../index.html"><img src="../assets/logo.svg" alt="">← Vườn Trò Chơi</a>
+      <h1>Chợ <b>Ghép Ba</b></h1>
+    </div>
+    <div class="stats">
+      <div class="stat"><span>Màn</span><strong id="sLevel">1</strong></div>
+      <div class="stat"><span>Điểm</span><strong id="sScore">0</strong></div>
+      <div class="stat"><span>Lượt còn</span><strong id="sMoves">20</strong></div>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="goals" id="goals"></div>
+    <div class="controls">
+      <button class="btn icon" id="btnLevels" type="button" aria-label="Chọn màn" title="Chọn màn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
+      <button class="btn icon" id="btnRestart" type="button" aria-label="Chơi lại màn" title="Chơi lại màn này"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/></svg></button>
+      <button class="btn icon" id="btnSound" type="button" aria-label="Âm thanh" title="Tắt âm thanh" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" id="icSoundOn"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9.5 9.5 0 0 1 0 13"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" id="icSoundOff" hidden><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6M16 9l6 6"/></svg></button>
+    </div>
+  </div>
+
+  <div class="play">
+    <div class="board" id="board" aria-label="Bàn chợ 8×8"></div>
+    <div class="hintline">Vuốt một ô sang ô bên cạnh, hoặc chạm 2 ô cạnh nhau để đổi chỗ</div>
+    <div class="toast" id="toast"></div>
+    <div class="overlay" id="overlay" hidden></div>
+  </div>
+
+  <section class="rules">
+    <div>
+      <h2>Luật chơi</h2>
+      <ol>
+        <li>Đổi chỗ 2 ô cạnh nhau để có từ 3 rau củ giống nhau thẳng hàng. Hàng đó được thu hoạch, các ô phía trên rơi xuống và rau mới rơi vào.</li>
+        <li>Rau rơi xuống mà tạo thêm hàng mới thì ăn dây chuyền, mỗi đợt nhân thêm điểm.</li>
+        <li>Mỗi màn có mục tiêu: thu đủ số rau, đạt đủ điểm, hoặc dọn sạch ô cỏ dại 🌿 (ghép trên ô có cỏ để dọn). Hết lượt mà chưa đạt thì chơi lại màn.</li>
+        <li>Xong màn sớm thì mỗi lượt còn dư được thưởng 100 điểm. Còn nhiều lượt thì được nhiều sao.</li>
+        <li>Đổi chỗ mà không tạo được hàng thì 2 ô tự đổi lại, không mất lượt. Bàn hết nước đi thì tự xáo.</li>
+      </ol>
+    </div>
+    <div>
+      <h2>Ô đặc biệt</h2>
+      <table class="sptable">
+        <thead><tr><th>Cách tạo</th><th>Ô</th><th>Tác dụng</th></tr></thead>
+        <tbody>
+          <tr><td>Ghép 4 thẳng hàng</td><td>Bó rau ↔ / ↕</td><td>Khi được ghép: dọn sạch cả hàng ngang (↔) hoặc cả cột (↕).</td></tr>
+          <tr><td>Ghép hình chữ L / T</td><td>Bao tải ✸</td><td>Khi được ghép: nổ vùng 3×3 xung quanh.</td></tr>
+          <tr><td>Ghép 5 thẳng hàng</td><td>Giỏ thần <span class="emo">🧺</span></td><td>Đổi chỗ với một loại rau: gom hết loại đó trên bàn. Hai giỏ thần đổi nhau: dọn cả bàn.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+const TYPES = [['🍅', 'Cà chua'], ['🥕', 'Cà rốt'], ['🌽', 'Bắp'], ['🍆', 'Cà tím'], ['🥦', 'Bông cải'], ['🍋', 'Chanh']];
+const COLOR = 6, N = 8;
+const LEVELS = [
+  { moves: 20, goals: [{ t: 1, n: 15 }] },
+  { moves: 20, goals: [{ t: 0, n: 18 }, { t: 2, n: 12 }] },
+  { moves: 18, score: 2500 },
+  { moves: 22, weeds: 'center' },
+  { moves: 22, goals: [{ t: 3, n: 20 }, { t: 4, n: 20 }] },
+  { moves: 20, weeds: 'rows' },
+  { moves: 18, goals: [{ t: 5, n: 25 }], score: 3000 },
+  { moves: 25, weeds: 'border' }
+];
+function levelDef(n) {
+  if (n <= LEVELS.length) return LEVELS[n - 1];
+  const k = n - LEVELS.length, moves = Math.max(15, 24 - Math.floor(k / 3));
+  if (k % 3 === 0) return { moves, goals: [{ t: k % 6, n: 20 + k * 2 }, { t: (k + 2) % 6, n: 15 + k * 2 }] };
+  if (k % 3 === 1) return { moves, weeds: ['center', 'rows', 'border', 'checker'][k % 4] };
+  return { moves, score: 3000 + k * 400 };
+}
+function weedMask(kind) {
+  const m = new Array(N * N).fill(false);
+  for (let i = 0; i < N * N; i++) {
+    const r = Math.floor(i / N), c = i % N;
+    if (kind === 'center') m[i] = r >= 2 && r <= 5 && c >= 2 && c <= 5;
+    if (kind === 'rows') m[i] = r === 3 || r === 4 || r === 7;
+    if (kind === 'border') m[i] = r === 0 || r === 7 || c === 0 || c === 7;
+    if (kind === 'checker') m[i] = (r + c) % 2 === 0 && r >= 1 && r <= 6;
+  }
+  return m;
+}
+const K = { progress: 'cho-ghep-ba-progress', sound: 'vuon-rau-sound' };
+const $ = id => document.getElementById(id);
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  json(k) { try { return JSON.parse(this.get(k) || 'null'); } catch (e) { return null; } }
+};
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const fmtN = n => Number(n).toLocaleString('vi-VN');
+
+/* ---------- Sound ---------- */
+const sound = {
+  on: store.get(K.sound) !== 'off', ctx: null,
+  ensure() {
+    if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; this.ctx = new AC(); }
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+    return this.ctx;
+  },
+  tone(ctx, t0, freq, dur, type = 'triangle', vol = 0.16, slideTo = 0) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t0);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g).connect(ctx.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+  },
+  play(name, arg = 0) {
+    if (!this.on) return;
+    const ctx = this.ensure(); if (!ctx) return;
+    const t = ctx.currentTime + 0.01, T = (dt, ...a) => this.tone(ctx, t + dt, ...a);
+    switch (name) {
+      case 'swap': T(0, 420, 0.06, 'sine', 0.07, 560); break;
+      case 'bad': T(0, 220, 0.14, 'square', 0.04, 170); break;
+      case 'match': { const f = 523.25 * Math.pow(2, Math.min(arg, 8) * 2 / 12); T(0, f, 0.12); T(0.06, f * 1.25, 0.14, 'sine', 0.1); break; }
+      case 'special': T(0, 300, 0.3, 'sawtooth', 0.05, 1200); break;
+      case 'create': [783.99, 987.8, 1174.7].forEach((f, k) => T(k * 0.05, f, 0.12, 'sine', 0.1)); break;
+      case 'win': [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, k) => T(k * 0.1, f, 0.24)); break;
+      case 'lose': [392, 329.63, 261.63].forEach((f, k) => T(k * 0.2, f, 0.3, 'triangle', 0.14)); break;
+    }
+  }
+};
+
+/* ---------- State ---------- */
+let S = null, busy = false, sel = -1, nextId = 1, hintTimer = 0, toastTimer = 0;
+let progress = store.json(K.progress) || { unlocked: 1, stars: {}, best: {} };
+const boardEl = $('board'), overlayEl = $('overlay'), els = new Map();
+const mk = (t, sp = null) => ({ id: nextId++, t, sp });
+const rnd = () => Math.floor(Math.random() * TYPES.length);
+const typeAt = (g, i) => g[i] ? g[i].t : -1;
+
+function freshGrid() {
+  let g;
+  do {
+    g = new Array(N * N);
+    for (let i = 0; i < N * N; i++) {
+      const r = Math.floor(i / N), c = i % N; let t;
+      do { t = rnd(); } while ((c >= 2 && g[i - 1].t === t && g[i - 2].t === t) || (r >= 2 && g[i - N].t === t && g[i - 2 * N].t === t));
+      g[i] = mk(t);
+    }
+  } while (!findMove(g));
+  return g;
+}
+function startLevel(n) {
+  clearTimeout(hintTimer);
+  const def = levelDef(n);
+  S = { level: n, def, moves: def.moves, score: 0, grid: freshGrid(), weeds: def.weeds ? weedMask(def.weeds) : new Array(N * N).fill(false), got: {}, over: false };
+  sel = -1; busy = false;
+  hideOverlay(); renderAll(); updateHUD();
+  showIntro();
+}
+
+/* ---------- Matching ---------- */
+function findRuns(g) {
+  const runs = [];
+  const scan = (idx, dir) => {
+    for (let a = 0; a < N; a++) {
+      let b = 0;
+      while (b < N) {
+        const t = typeAt(g, idx(a, b)); let e = b + 1;
+        while (e < N && t >= 0 && t < COLOR && typeAt(g, idx(a, e)) === t) e++;
+        if (t >= 0 && t < COLOR && e - b >= 3) runs.push({ cells: [...Array(e - b)].map((_, k) => idx(a, b + k)), dir, t });
+        b = e;
+      }
+    }
+  };
+  scan((r, c) => r * N + c, 'h');
+  scan((c, r) => r * N + c, 'v');
+  return runs;
+}
+function adjacent(a, b) { const ra = Math.floor(a / N), ca = a % N, rb = Math.floor(b / N), cb = b % N; return Math.abs(ra - rb) + Math.abs(ca - cb) === 1; }
+function findMove(g) {
+  for (let i = 0; i < N * N; i++) {
+    for (const j of [i + 1, i + N]) {
+      if (j >= N * N || (j === i + 1 && i % N === N - 1)) continue;
+      if (g[i].t === COLOR || g[j].t === COLOR) return [i, j];
+      [g[i], g[j]] = [g[j], g[i]];
+      const ok = findRuns(g).length > 0;
+      [g[i], g[j]] = [g[j], g[i]];
+      if (ok) return [i, j];
+    }
+  }
+  return null;
+}
+function plan(runs, prefer) {
+  const clear = new Set(), creates = [], used = new Set();
+  runs.forEach(run => run.cells.forEach(i => clear.add(i)));
+  const H = runs.filter(r => r.dir === 'h'), V = runs.filter(r => r.dir === 'v');
+  for (const h of H) for (const v of V) {
+    if (h.t !== v.t || used.has(h) || used.has(v)) continue;
+    const x = h.cells.find(i => v.cells.includes(i));
+    if (x === undefined) continue;
+    used.add(h); used.add(v);
+    creates.push(h.cells.length >= 5 || v.cells.length >= 5 ? { i: x, t: COLOR, sp: 'color' } : { i: x, t: h.t, sp: 'bomb' });
+  }
+  for (const run of runs) {
+    if (used.has(run) || run.cells.length < 4) continue;
+    const at = run.cells.find(i => prefer.includes(i)) ?? run.cells[Math.floor(run.cells.length / 2)];
+    creates.push(run.cells.length >= 5 ? { i: at, t: COLOR, sp: 'color' } : { i: at, t: run.t, sp: run.dir === 'h' ? 'row' : 'col' });
+  }
+  return { clear, creates };
+}
+function expand(clear) {
+  const seen = new Set(clear), queue = [...clear], blasts = [];
+  while (queue.length) {
+    const i = queue.pop(), tile = S.grid[i];
+    if (!tile || !tile.sp) continue;
+    const r = Math.floor(i / N), c = i % N; let hits = [];
+    if (tile.sp === 'row') { hits = [...Array(N)].map((_, k) => r * N + k); blasts.push({ r, c: 0, w: N, h: 1 }); }
+    if (tile.sp === 'col') { hits = [...Array(N)].map((_, k) => k * N + c); blasts.push({ r: 0, c, w: 1, h: N }); }
+    if (tile.sp === 'bomb') {
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const rr = r + dr, cc = c + dc; if (rr >= 0 && rr < N && cc >= 0 && cc < N) hits.push(rr * N + cc); }
+      blasts.push({ r: Math.max(0, r - 1), c: Math.max(0, c - 1), w: Math.min(N, c + 2) - Math.max(0, c - 1), h: Math.min(N, r + 2) - Math.max(0, r - 1) });
+    }
+    if (tile.sp === 'color') { const t = rnd(); hits = S.grid.map((x, k) => x && x.t === t ? k : -1).filter(k => k >= 0); }
+    hits.forEach(h => { if (!seen.has(h) && S.grid[h]) { seen.add(h); queue.push(h); } });
+  }
+  return { cells: seen, blasts };
+}
+
+/* ---------- Turn flow ---------- */
+async function trySwap(a, b) {
+  if (busy || S.over || !overlayEl.hidden || !adjacent(a, b)) return;
+  busy = true; setSel(-1); clearHint();
+  const g = S.grid;
+  [g[a], g[b]] = [g[b], g[a]];
+  sound.play('swap'); layout(); await wait(170);
+  const ta = g[a], tb = g[b];
+  if (ta.t === COLOR || tb.t === COLOR) {
+    S.moves--; updateHUD();
+    let cells;
+    if (ta.t === COLOR && tb.t === COLOR) cells = new Set(g.map((_, k) => k));
+    else { const target = ta.t === COLOR ? tb.t : ta.t, bomb = ta.t === COLOR ? a : b; cells = new Set(g.map((x, k) => x && x.t === target ? k : -1).filter(k => k >= 0)); cells.add(bomb); }
+    sound.play('special');
+    await resolve({ clear: cells, creates: [] }, 1);
+    await cascade(2, []);
+  } else {
+    const runs = findRuns(g);
+    if (!runs.length) {
+      sound.play('bad');
+      [els.get(ta.id), els.get(tb.id)].forEach(el => { el.classList.remove('bad'); void el.offsetWidth; el.classList.add('bad'); });
+      [g[a], g[b]] = [g[b], g[a]]; layout(); await wait(200);
+      busy = false; armHint(); return;
+    }
+    S.moves--; updateHUD();
+    await cascade(1, [a, b], runs);
+  }
+  busy = false;
+  endCheck();
+}
+async function cascade(level, prefer, runs) {
+  runs = runs || findRuns(S.grid);
+  while (runs.length) {
+    await resolve(plan(runs, prefer), level);
+    prefer = []; level++;
+    runs = findRuns(S.grid);
+  }
+  if (level >= 3) showCombo(level - 1);
+  if (!findMove(S.grid)) {
+    await wait(200);
+    reshuffle(); toast('Hết nước đi, bàn đã tự xáo lại');
+    layout(); await wait(300);
+  }
+}
+async function resolve(p, level) {
+  const { cells, blasts } = expand(p.clear);
+  blasts.forEach(flash);
+  if (blasts.length) sound.play('special');
+  sound.play('match', level);
+  const createAt = new Set(p.creates.map(c => c.i));
+  let gained = 0;
+  cells.forEach(i => {
+    const tile = S.grid[i]; if (!tile) return;
+    if (tile.t < COLOR) S.got[tile.t] = (S.got[tile.t] || 0) + 1;
+    S.weeds[i] = false;
+    gained += 10 * level;
+    const el = els.get(tile.id); if (el) el.classList.add('clear');
+    S.grid[i] = null;
+  });
+  p.creates.forEach(c => { S.grid[c.i] = mk(c.t, c.sp); gained += 20; });
+  S.score += gained;
+  updateHUD();
+  await wait(200);
+  cells.forEach(i => { /* elements removed in sync */ });
+  sync();
+  if (p.creates.length) { sound.play('create'); p.creates.forEach(c => { const el = els.get(S.grid[c.i].id); if (el) { el.classList.add('new'); setTimeout(() => el.classList.remove('new'), 320); } }); }
+  gravity();
+  await wait(290);
+}
+function gravity() {
+  const spawns = [];
+  for (let c = 0; c < N; c++) {
+    let write = N - 1;
+    for (let r = N - 1; r >= 0; r--) {
+      const i = r * N + c;
+      if (S.grid[i]) { if (r !== write) { S.grid[write * N + c] = S.grid[i]; S.grid[i] = null; } write--; }
+    }
+    const missing = write + 1;
+    for (let r = write; r >= 0; r--) { const t = mk(rnd()); S.grid[r * N + c] = t; spawns.push({ t, from: r - missing, c }); }
+  }
+  // new tiles start above the board, then fall in
+  spawns.forEach(s => { const el = makeEl(s.t); el.style.transition = 'none'; el.style.setProperty('--r', s.from); el.style.setProperty('--c', s.c); boardEl.appendChild(el); els.set(s.t.id, el); });
+  void boardEl.offsetWidth;
+  spawns.forEach(s => { els.get(s.t.id).style.transition = ''; });
+  layout();
+}
+function reshuffle() {
+  let tries = 0;
+  do {
+    const pool = S.grid.filter(x => x && !x.sp).map(x => x.t);
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    let k = 0; S.grid.forEach(x => { if (x && !x.sp) x.t = pool[k++]; });
+  } while ((findRuns(S.grid).length || !findMove(S.grid)) && ++tries < 200);
+  S.grid.forEach(x => { const el = els.get(x.id); if (el) paintEl(el, x); });
+}
+function goalsMet() {
+  const d = S.def;
+  if (d.goals && !d.goals.every(g => (S.got[g.t] || 0) >= g.n)) return false;
+  if (d.score && S.score < d.score) return false;
+  if (d.weeds && S.weeds.some(Boolean)) return false;
+  return true;
+}
+function endCheck() {
+  if (goalsMet()) { win(); return; }
+  if (S.moves <= 0) { lose(); return; }
+  armHint();
+}
+
+/* ---------- Rendering ---------- */
+function makeEl(tile) {
+  const el = document.createElement('div');
+  el.className = 'tile'; el.dataset.id = tile.id;
+  el.innerHTML = '<div class="f"></div>';
+  paintEl(el, tile);
+  return el;
+}
+function paintEl(el, tile) {
+  const f = el.firstChild;
+  const emo = tile.t === COLOR ? '🧺' : TYPES[tile.t][0];
+  const badge = tile.sp === 'row' ? '↔' : tile.sp === 'col' ? '↕' : tile.sp === 'bomb' ? '✸' : '';
+  f.innerHTML = emo + (badge ? `<span class="sp">${badge}</span>` : '');
+  el.classList.toggle('special', !!tile.sp);
+  el.classList.toggle('color', tile.t === COLOR);
+  el.setAttribute('aria-label', tile.t === COLOR ? 'Giỏ thần' : TYPES[tile.t][1] + (tile.sp === 'row' ? ', bó rau ngang' : tile.sp === 'col' ? ', bó rau dọc' : tile.sp === 'bomb' ? ', bao tải' : ''));
+}
+function sync() {
+  const live = new Set();
+  S.grid.forEach(t => { if (t) { live.add(t.id); if (!els.has(t.id)) { const el = makeEl(t); boardEl.appendChild(el); els.set(t.id, el); } } });
+  for (const [id, el] of els) if (!live.has(id)) { el.remove(); els.delete(id); }
+}
+function layout() {
+  S.grid.forEach((t, i) => {
+    if (!t) return;
+    const el = els.get(t.id); if (!el) return;
+    el.style.setProperty('--r', Math.floor(i / N)); el.style.setProperty('--c', i % N);
+    el.classList.toggle('w', S.weeds[i]);
+  });
+}
+function renderAll() {
+  boardEl.innerHTML = ''; els.clear();
+  S.grid.forEach(t => { const el = makeEl(t); boardEl.appendChild(el); els.set(t.id, el); });
+  layout();
+}
+function goalChips(big) {
+  const d = S.def, chips = [];
+  (d.goals || []).forEach(g => { const left = Math.max(0, g.n - (S.got[g.t] || 0)); chips.push(`<span class="goal${left ? '' : ' ok'}"><span class="emo">${TYPES[g.t][0]}</span>${big ? g.n : left || '✓'}</span>`); });
+  if (d.score) chips.push(`<span class="goal${S.score >= d.score ? ' ok' : ''}">${big ? '' : S.score >= d.score ? '✓ ' : ''}${fmtN(d.score)} điểm</span>`);
+  if (d.weeds) { const w = S.weeds.filter(Boolean).length; chips.push(`<span class="goal${w ? '' : ' ok'}"><span class="emo">🌿</span>${big ? 'Dọn ' + w + ' ô cỏ' : w || '✓'}</span>`); }
+  return chips.join('');
+}
+function updateHUD() {
+  $('sLevel').textContent = S.level;
+  $('sScore').textContent = fmtN(S.score);
+  $('sMoves').textContent = S.moves;
+  $('sMoves').classList.toggle('low', S.moves <= 5);
+  $('goals').innerHTML = '<span class="lbl">Mục tiêu</span>' + goalChips(false);
+}
+function setSel(i) {
+  if (sel >= 0 && S.grid[sel]) els.get(S.grid[sel].id)?.classList.remove('sel');
+  sel = i;
+  if (sel >= 0 && S.grid[sel]) els.get(S.grid[sel].id)?.classList.add('sel');
+}
+function flash(b) {
+  const d = document.createElement('div'); d.className = 'flash';
+  Object.assign(d.style, { left: b.c * 12.5 + '%', top: b.r * 12.5 + '%', width: b.w * 12.5 + '%', height: b.h * 12.5 + '%' });
+  boardEl.appendChild(d); setTimeout(() => d.remove(), 400);
+}
+function showCombo(n) {
+  const words = ['', '', 'Tuyệt!', 'Tuyệt vời!', 'Bội thu!', 'Thần sầu!'];
+  const d = document.createElement('div'); d.className = 'combo'; d.textContent = `${words[Math.min(n, 5)] || 'Thần sầu!'} x${n}`;
+  boardEl.appendChild(d); setTimeout(() => d.remove(), 950);
+}
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 1600);
+}
+function clearHint() { clearTimeout(hintTimer); boardEl.querySelectorAll('.tile.hint').forEach(e => e.classList.remove('hint')); }
+function armHint() {
+  clearHint();
+  hintTimer = setTimeout(() => { const m = findMove(S.grid); if (m && !busy && overlayEl.hidden) m.forEach(i => els.get(S.grid[i].id)?.classList.add('hint')); }, 6000);
+}
+function updateSoundBtn() {
+  const b = $('btnSound');
+  b.setAttribute('aria-pressed', String(sound.on)); b.title = sound.on ? 'Tắt âm thanh' : 'Bật âm thanh';
+  $('icSoundOn').toggleAttribute('hidden', !sound.on); $('icSoundOff').toggleAttribute('hidden', sound.on);
+}
+
+/* ---------- Overlays ---------- */
+function showOverlay(title, html, actions, extra) {
+  overlayEl.innerHTML = '';
+  const card = document.createElement('div'); card.className = 'card';
+  card.innerHTML = `<h2>${title}</h2>` + (html || '');
+  if (extra) card.appendChild(extra);
+  if (actions.length) {
+    const row = document.createElement('div'); row.className = 'actions';
+    actions.forEach(([label, primary, fn]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (primary ? ' primary' : ''); b.textContent = label;
+      b.addEventListener('click', fn); row.appendChild(b);
+    });
+    card.appendChild(row);
+  }
+  overlayEl.appendChild(card); overlayEl.hidden = false;
+  const first = card.querySelector('.actions button, .lv:not(:disabled)'); if (first) first.focus({ preventScroll: true });
+}
+function hideOverlay() { overlayEl.hidden = true; overlayEl.innerHTML = ''; }
+function showIntro() {
+  showOverlay(`Màn ${S.level}`, `<p>Mục tiêu trong ${S.moves} lượt:</p><div class="goalsBig">${goalChips(true)}</div>`,
+    [['Bắt đầu', true, () => { hideOverlay(); armHint(); }]]);
+}
+function starsFor() { const r = S.moves / S.def.moves; return r >= 0.4 ? 3 : r >= 0.2 ? 2 : 1; }
+function win() {
+  S.over = true; clearHint();
+  const left = S.moves, bonus = left * 100;
+  S.score += bonus; S.moves = 0; updateHUD();
+  const stars = Math.max(1, left / S.def.moves >= 0.4 ? 3 : left / S.def.moves >= 0.2 ? 2 : 1);
+  const n = S.level, prevBest = progress.best[n] || 0, record = S.score > prevBest;
+  progress.unlocked = Math.max(progress.unlocked, n + 1);
+  progress.stars[n] = Math.max(progress.stars[n] || 0, stars);
+  if (record) progress.best[n] = S.score;
+  store.set(K.progress, JSON.stringify(progress));
+  sound.play('win');
+  const starHtml = `<div class="stars">${[1, 2, 3].map(k => `<span class="${k <= stars ? '' : 'off'}">⭐</span>`).join('')}</div>`;
+  setTimeout(() => showOverlay(`Xong màn ${n}!`, starHtml + `<p>${fmtN(S.score)} điểm${left ? ` (thưởng ${left} lượt dư +${fmtN(bonus)})` : ''}</p>` + (record ? '<p class="record">Kỷ lục mới!</p>' : ''),
+    [[`Màn ${n + 1}`, true, () => startLevel(n + 1)], ['Chơi lại', false, () => startLevel(n)], ['Chọn màn', false, showLevels]]), 400);
+}
+function lose() {
+  S.over = true; clearHint();
+  sound.play('lose');
+  const n = S.level;
+  showOverlay('Hết lượt', `<p>Chưa đạt mục tiêu màn ${n}. Còn thiếu:</p><div class="goalsBig">${goalChips(false)}</div>`,
+    [['Chơi lại màn', true, () => startLevel(n)], ['Chọn màn', false, showLevels]]);
+}
+function showLevels() {
+  const box = document.createElement('div'); box.className = 'lvgrid';
+  const max = Math.max(12, Math.ceil(progress.unlocked / 4) * 4);
+  for (let n = 1; n <= max; n++) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'lv' + (S && n === S.level ? ' cur' : '');
+    const st = progress.stars[n] || 0;
+    b.innerHTML = `<b>${n <= progress.unlocked ? n : '🔒'}</b><small>${'⭐'.repeat(st)}</small>`;
+    b.disabled = n > progress.unlocked;
+    b.setAttribute('aria-label', n <= progress.unlocked ? `Màn ${n}${st ? ', ' + st + ' sao' : ''}` : `Màn ${n}, chưa mở`);
+    b.addEventListener('click', () => startLevel(n));
+    box.appendChild(b);
+  }
+  showOverlay('Chọn màn', '', S && !S.over ? [['Đóng', false, () => { hideOverlay(); armHint(); }]] : [], box);
+}
+
+/* ---------- Input ---------- */
+let drag = null;
+const cellAt = e => { const r = boardEl.getBoundingClientRect(); const c = Math.floor((e.clientX - r.left) / r.width * N), rr = Math.floor((e.clientY - r.top) / r.height * N); return rr >= 0 && rr < N && c >= 0 && c < N ? rr * N + c : -1; };
+boardEl.addEventListener('pointerdown', e => {
+  if (busy || S.over || !overlayEl.hidden) return;
+  const i = cellAt(e); if (i < 0) return;
+  drag = { i, x: e.clientX, y: e.clientY, moved: false };
+  boardEl.setPointerCapture?.(e.pointerId);
+});
+boardEl.addEventListener('pointermove', e => {
+  if (!drag || drag.moved) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y, size = boardEl.getBoundingClientRect().width / N;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < size * 0.35) return;
+  drag.moved = true;
+  const r = Math.floor(drag.i / N), c = drag.i % N;
+  const j = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? (c < N - 1 ? drag.i + 1 : -1) : (c > 0 ? drag.i - 1 : -1)) : (dy > 0 ? (r < N - 1 ? drag.i + N : -1) : (r > 0 ? drag.i - N : -1));
+  if (j >= 0) trySwap(drag.i, j);
+});
+boardEl.addEventListener('pointerup', () => {
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (d.moved || busy) return;
+  if (sel >= 0 && adjacent(sel, d.i)) { const a = sel; setSel(-1); trySwap(a, d.i); }
+  else setSel(sel === d.i ? -1 : d.i);
+});
+boardEl.addEventListener('pointercancel', () => { drag = null; });
+$('btnLevels').addEventListener('click', () => { if (!busy) showLevels(); });
+$('btnRestart').addEventListener('click', () => { if (busy) return; startLevel(S.level); });
+$('btnSound').addEventListener('click', () => { sound.on = !sound.on; store.set(K.sound, sound.on ? 'on' : 'off'); updateSoundBtn(); sound.play('swap'); });
+
+/* ---------- Boot ---------- */
+updateSoundBtn();
+startLevel(Math.min(progress.unlocked, 999));
+</script>
+</body>
+</html>

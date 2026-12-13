@@ -60,29 +60,29 @@ header h1 b { color: var(--accent); font-weight: 800; }
 header p { margin: 10px 0 0; color: var(--muted); max-width: 52ch; }
 .count { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
 
-.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 20px; }
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 228px), 1fr)); gap: 18px; }
 .card { display: grid; grid-template-rows: auto 1fr; grid-template-columns: minmax(0, 1fr); min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden;
   color: inherit; text-decoration: none; transition: transform .18s, box-shadow .18s, border-color .18s; }
 a.card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(20, 40, 20, .16); border-color: var(--muted); }
 a.card:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
-.thumb { position: relative; aspect-ratio: 16 / 10; background: var(--board); display: grid; place-items: center; padding: 16px; min-width: 0; }
+.thumb { position: relative; height: 200px; background: var(--board); display: grid; place-items: center; padding: 34px 14px 12px; min-width: 0; }
 .badge { position: absolute; top: 12px; left: 12px; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
   padding: 4px 10px; border-radius: 99px; background: var(--sel); color: #1d2a1b; z-index: 2; }
 .card.soon .badge { background: var(--surface); color: var(--muted); }
-.body { padding: 16px 18px 18px; display: grid; gap: 10px; align-content: start; }
+.body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 10px; }
 .genre { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
 .body h2 { margin: -6px 0 0; font-family: var(--font-display); font-size: 1.45rem; line-height: 1.15; }
 .body p { margin: 0; color: var(--muted); }
 .facts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .facts li { font-size: 0.78rem; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--line); }
-.foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; }
+.foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 4px; }
 .best { font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .best strong { font-family: var(--font-display); color: var(--ink); font-size: 1.05rem; }
-.play { font-weight: 600; font-size: 0.92rem; padding: 9px 16px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); }
+.play { white-space: nowrap; flex: none; font-weight: 600; font-size: 0.92rem; padding: 9px 16px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); }
 .card.soon .play { background: none; color: var(--muted); border: 1px dashed var(--line); }
 
 /* Thumbnail: tile-matching board */
-.mini-onet { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; width: min(100%, 210px); margin-top: 14px; }
+.mini-onet { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; width: min(100%, 186px); }
 .mini-onet span { aspect-ratio: 1 / 1.08; display: grid; place-items: center; border-radius: 5px; background: var(--tile);
   border: 1px solid var(--tile-edge); border-bottom-width: 3px; font-family: var(--font-emoji); font-size: clamp(14px, 4.4vw, 20px); line-height: 1; }
 .mini-onet span.e { visibility: hidden; }
@@ -90,8 +90,39 @@ a.card:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .mini-onet svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .mini-onet polyline { fill: none; stroke: #ffd23f; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 
+/* Thumbnail: growth plot */
+.mini-grow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 5px; width: min(100%, 150px); aspect-ratio: 1; background: #b99a6b; border-radius: 10px; }
+.mini-grow span { border-radius: 5px; background: #d6bf94; display: grid; place-items: center; font-family: var(--font-emoji); font-size: clamp(14px, 4vw, 19px); line-height: 1; }
+
+/* Thumbnail: pest field */
+.mini-mine { display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(7, 1fr); gap: 2px; padding: 4px; width: min(100%, 150px); aspect-ratio: 1; background: #1f4227; border-radius: 8px; }
+.mini-mine span { border-radius: 2px; background: #7db35c; box-shadow: inset 0 -2px 0 #5e9443; display: grid; place-items: center; font: 800 clamp(9px, 2.6vw, 12px)/1 var(--font-display); }
+.mini-mine span.o { background: #ead9b8; box-shadow: none; }
+.mini-mine span.f { font-family: var(--font-emoji); font-weight: 400; }
+
+/* Thumbnail: memory cards */
+.mini-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; width: min(100%, 170px); }
+.mini-cards span { aspect-ratio: 1; border-radius: 7px; background: #1f4227; box-shadow: inset 0 -3px 0 rgba(0,0,0,.3); display: grid; place-items: center; font-family: var(--font-emoji); font-size: clamp(14px, 4vw, 20px); }
+.mini-cards span.d { background: var(--tile); box-shadow: none; opacity: .55; }
+.mini-cards span.u { background: var(--tile); box-shadow: 0 0 0 2px var(--sel-edge), 0 0 0 4px var(--sel); }
+
+/* Thumbnail: match-3 board */
+.mini-m3 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; padding: 4px; width: min(100%, 170px); background: #1f4227; border-radius: 9px; }
+.mini-m3 span { aspect-ratio: 1; border-radius: 5px; background: var(--tile); display: grid; place-items: center; font-family: var(--font-emoji); font-size: clamp(11px, 3.2vw, 16px); line-height: 1; }
+.mini-m3 span.h { background: var(--sel); box-shadow: 0 0 0 2px var(--sel-edge); }
+.mini-m3 span.s { background: radial-gradient(circle, #fff6cf, #ffd84a); box-shadow: 0 0 8px #ffd84a; }
+
+/* Thumbnail: picture-by-numbers sheet */
+.mini-nono { display: grid; grid-template-columns: 1.4fr repeat(5, 1fr); grid-template-rows: 1.4fr repeat(5, 1fr); width: min(100%, 140px); aspect-ratio: 1;
+  background: var(--tile); border: 2px solid #1d2a1b; border-radius: 5px; overflow: hidden; }
+.mini-nono span { border-right: 1px solid #e0d3b0; border-bottom: 1px solid #e0d3b0; display: grid; place-items: center; font: 700 clamp(8px, 2.2vw, 10px)/1 var(--font-display); color: #1d2a1b; }
+.mini-nono span.k { background: #f3eedd; }
+.mini-nono span.on { background: #1d2a1b; }
+.mini-nono span.red { background: #d9412b; }
+.mini-nono span.grn { background: #4f9a3a; }
+
 /* Thumbnail: sudoku grid */
-.mini-sudoku { display: grid; grid-template-columns: repeat(9, 1fr); width: min(100%, 150px); margin-top: 16px; aspect-ratio: 1; background: var(--tile);
+.mini-sudoku { display: grid; grid-template-columns: repeat(9, 1fr); width: min(100%, 150px); aspect-ratio: 1; background: var(--tile);
   border: 2px solid var(--ink); border-radius: 4px; overflow: hidden; }
 .mini-sudoku span { display: grid; place-items: center; font-family: var(--font-display); font-weight: 600; font-size: clamp(9px, 2.6vw, 12px);
   color: #1d2a1b; border-right: 1px solid var(--tile-edge); border-bottom: 1px solid var(--tile-edge); line-height: 1; }
@@ -155,6 +186,101 @@ a.card:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
         </div>
       </div>
     </a>
+    <a class="card live" href="vuon-lon-len/index.html">
+      <div class="thumb">
+        <span class="badge">Chơi được</span>
+        <div class="mini-grow" aria-hidden="true">
+          <span style="background:#e1efcd">🌱</span><span></span><span style="background:#ead9b8">🫘</span><span></span>
+          <span style="background:#f2b9c7">🌸</span><span style="background:#cfe6ae">🌿</span><span></span><span style="background:#ead9b8">🫘</span>
+          <span style="background:#f6b4a1">🍎</span><span style="background:#b6d98f">🪴</span><span style="background:#e1efcd">🌱</span><span></span>
+          <span style="background:#f3dc8f">🧺</span><span style="background:#f7d7de">🌷</span><span style="background:#cfe6ae">🌿</span><span style="background:#e1efcd">🌱</span>
+        </div>
+      </div>
+      <div class="body">
+        <span class="genre">Gộp ô</span>
+        <h2>Vườn Lớn Lên</h2>
+        <p>Vuốt để dồn các ô. Hai ô cùng giai đoạn gộp lại thành cây lớn hơn, từ hạt giống đến cây cổ thụ.</p>
+        <ul class="facts"><li>Bàn 4×4</li><li>13 giai đoạn</li><li>3 lượt hoàn tác</li></ul>
+        <div class="foot">
+          <span class="best" data-best-key="vuon-lon-len-best">Kỷ lục <strong>chưa có</strong></span>
+          <span class="play">Chơi ngay</span>
+        </div>
+      </div>
+    </a>
+    <a class="card live" href="bat-sau/index.html">
+      <div class="thumb">
+        <span class="badge">Chơi được</span>
+        <div class="mini-mine" id="miniMine" aria-hidden="true"></div>
+      </div>
+      <div class="body">
+        <span class="genre">Suy luận</span>
+        <h2>Bắt Sâu</h2>
+        <p>Đào đất tìm ruộng sạch. Số trên ô cho biết quanh đó có mấy con sâu, cắm cờ chỗ nghi có sâu.</p>
+        <ul class="facts"><li>3 cỡ ruộng</li><li>Lần đào đầu an toàn</li><li>Cắm cờ 🚩</li></ul>
+        <div class="foot">
+          <span class="best" id="batSauBest">Kỷ lục <strong>chưa có</strong></span>
+          <span class="play">Chơi ngay</span>
+        </div>
+      </div>
+    </a>
+    <a class="card live" href="lat-the/index.html">
+      <div class="thumb">
+        <span class="badge">Chơi được</span>
+        <div class="mini-cards" aria-hidden="true">
+          <span class="d">🍓</span><span></span><span class="u">🥕</span><span></span>
+          <span></span><span class="d">🍋</span><span></span><span class="d">🍓</span>
+          <span class="d">🌽</span><span></span><span></span><span class="u">🍆</span>
+        </div>
+      </div>
+      <div class="body">
+        <span class="genre">Trí nhớ</span>
+        <h2>Lật Thẻ Rau Củ</h2>
+        <p>Lật 2 thẻ mỗi lượt để tìm cặp rau củ giống nhau. Nhớ vị trí để xong bàn với ít lượt nhất.</p>
+        <ul class="facts"><li>3 mức 4×4 → 6×6</li><li>Chấm sao</li><li>Hợp cả trẻ em</li></ul>
+        <div class="foot">
+          <span class="best" id="latTheBest">Kỷ lục <strong>chưa có</strong></span>
+          <span class="play">Chơi ngay</span>
+        </div>
+      </div>
+    </a>
+    <a class="card live" href="cho-ghep-ba/index.html">
+      <div class="thumb">
+        <span class="badge">Chơi được</span>
+        <div class="mini-m3" aria-hidden="true">
+          <span>🍅</span><span>🍋</span><span>🥦</span><span>🍆</span><span>🌽</span><span>🍅</span>
+          <span>🥦</span><span class="h">🥕</span><span class="h">🥕</span><span class="h">🍆</span><span>🍋</span><span>🥦</span>
+          <span>🌽</span><span>🍅</span><span>🍋</span><span class="h">🥕</span><span>🍆</span><span>🌽</span>
+          <span>🍋</span><span>🥦</span><span>🌽</span><span>🍅</span><span class="s">🧺</span><span>🍅</span>
+          <span>🍆</span><span>🌽</span><span>🍅</span><span>🥦</span><span>🍋</span><span>🍆</span>
+        </div>
+      </div>
+      <div class="body">
+        <span class="genre">Ghép 3</span>
+        <h2>Chợ Ghép Ba</h2>
+        <p>Đổi chỗ 2 ô cạnh nhau để có 3 rau củ thẳng hàng. Ăn dây chuyền, tạo ô đặc biệt, hoàn thành mục tiêu từng màn.</p>
+        <ul class="facts"><li>Nhiều màn</li><li>3 loại ô đặc biệt</li><li>Dọn cỏ dại 🌿</li></ul>
+        <div class="foot">
+          <span class="best" id="choBest">Tiến độ <strong>màn 1</strong></span>
+          <span class="play">Chơi ngay</span>
+        </div>
+      </div>
+    </a>
+    <a class="card live" href="tranh-o-so/index.html">
+      <div class="thumb">
+        <span class="badge">Chơi được</span>
+        <div class="mini-nono" id="miniNono" aria-hidden="true"></div>
+      </div>
+      <div class="body">
+        <span class="genre">Giải đố hình</span>
+        <h2>Tranh Ô Số</h2>
+        <p>Dựa vào số gợi ý ở đầu hàng, đầu cột để tô ô. Giải xong hiện ra bức tranh rau củ bằng pixel màu.</p>
+        <ul class="facts"><li>10 bức tranh</li><li>5×5 và 10×10</li><li>Bộ sưu tập</li></ul>
+        <div class="foot">
+          <span class="best" id="nonoBest">Đã giải <strong>0/10</strong></span>
+          <span class="play">Chơi ngay</span>
+        </div>
+      </div>
+    </a>
   </main>
 
   <p class="note">Kỷ lục được lưu trên trình duyệt của bạn, chỉ hiện khi bạn mở game từ cùng trang này.</p>
@@ -172,6 +298,70 @@ a.card:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
     const cls = r === selR && c === selC ? 'sel' : same ? 'hl' : '';
     return `<span class="${cls}">${ch === '.' ? '' : ch}</span>`;
   }).join('');
+})();
+
+// Bắt Sâu thumbnail: a small field with an opened patch whose numbers match the pests
+(function () {
+  const N = 7, pests = [[0, 5], [1, 1], [3, 6], [4, 0], [5, 4], [6, 2]];
+  const isP = (r, c) => pests.some(([a, b]) => a === r && b === c);
+  const cnt = (r, c) => { let n = 0; for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if ((dr || dc) && isP(r + dr, c + dc)) n++; return n; };
+  const open = new Set(), st = [[2, 3]];
+  while (st.length) { const [r, c] = st.pop(), k = r * N + c; if (r < 0 || c < 0 || r >= N || c >= N || open.has(k) || isP(r, c)) continue; open.add(k); if (!cnt(r, c)) for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (dr || dc) st.push([r + dr, c + dc]); }
+  const colors = ['', '#2f6e3b', '#1f5fa8', '#c4321a', '#6b3fa0'];
+  let html = '';
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const k = r * N + c;
+    if (r === 3 && c === 6) html += '<span class="f">🚩</span>';
+    else if (open.has(k)) { const n = cnt(r, c); html += `<span class="o" style="color:${colors[n] || '#1d2a1b'}">${n || ''}</span>`; }
+    else html += '<span></span>';
+  }
+  document.getElementById('miniMine').innerHTML = html;
+})();
+
+// Fastest time per level for timed games: show the hardest level that has a record
+function showTimeRecord(key, levels, elId) {
+  let rec = null;
+  try { rec = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
+  if (!rec) return;
+  const hit = levels.find(([k]) => rec[k] > 0);
+  if (!hit) return;
+  const t = Math.floor(rec[hit[0]]);
+  document.getElementById(elId).innerHTML = `Kỷ lục ${hit[1]} <strong>${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}</strong>`;
+}
+showTimeRecord('bat-sau-best', [['large', 'ruộng lớn'], ['medium', 'ruộng vừa'], ['small', 'ruộng nhỏ']], 'batSauBest');
+
+// Lật Thẻ: fewest turns on the biggest level that has a record
+(function () {
+  let rec = null;
+  try { rec = JSON.parse(localStorage.getItem('lat-the-best') || 'null'); } catch (e) {}
+  if (!rec) return;
+  const hit = [['hard', 'Khó'], ['medium', 'Vừa'], ['easy', 'Dễ']].find(([k]) => rec[k] && rec[k].turns);
+  if (hit) document.getElementById('latTheBest').innerHTML = `Kỷ lục ${hit[1]} <strong>${rec[hit[0]].turns} lượt</strong>`;
+})();
+
+// Chợ Ghép Ba: furthest level reached and total stars
+(function () {
+  let pr = null;
+  try { pr = JSON.parse(localStorage.getItem('cho-ghep-ba-progress') || 'null'); } catch (e) {}
+  if (!pr || !pr.unlocked) return;
+  const stars = Object.values(pr.stars || {}).reduce((a, b) => a + b, 0);
+  document.getElementById('choBest').innerHTML = `Tiến độ <strong>màn ${pr.unlocked}</strong>${stars ? ' · ' + stars + ' ⭐' : ''}`;
+})();
+
+// Tranh Ô Số thumbnail: the 5×5 apple, half solved (top rows shown in color), plus solved count
+(function () {
+  const art = ['..G..', '.RRR.', 'RRRRR', 'RRRRR', '.RRR.'];
+  const runs = s => s.split(/\.+/).filter(Boolean).map(x => x.length);
+  let html = '<span class="k"></span>';
+  for (let c = 0; c < 5; c++) html += `<span class="k">${runs(art.map(r => r[c]).join('')).join(' ')}</span>`;
+  art.forEach((row, r) => {
+    html += `<span class="k">${runs(row).join(' ')}</span>`;
+    [...row].forEach(ch => { html += `<span class="${ch === '.' ? '' : r < 2 ? (ch === 'G' ? 'grn' : 'red') : r < 4 ? 'on' : ''}"></span>`; });
+  });
+  document.getElementById('miniNono').innerHTML = html;
+  let pr = null;
+  try { pr = JSON.parse(localStorage.getItem('tranh-o-so-progress') || 'null'); } catch (e) {}
+  if (pr && pr.solved) document.getElementById('nonoBest').innerHTML = `Đã giải <strong>${Object.keys(pr.solved).length}/10</strong>`;
 })();
 
 // Best scores saved by each game in this browser
