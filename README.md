@@ -7,9 +7,15 @@ Repo lưu trữ tài liệu kiểm thử (test documentation) được soạn v�
 ```
 .
 ├── docs/
+│   ├── games/
+│   │   └── Sudoku_Design.md      # Bản thiết kế game Sudoku (đã duyệt)
 │   └── srs/
 │       └── SRS_Login_Module.md   # SRS cho module Admin Login - Active eCommerce CMS (cms.anhtester.com)
 ├── games/
+│   ├── index.html                # Màn hình Home "Vườn Trò Chơi": danh sách các game
+│   ├── assets/                   # Logo (logo.svg, logo-512.png) và favicon (favicon-32.png, apple-touch-icon.png)
+│   ├── sudoku/
+│   │   └── index.html            # Game Sudoku 9×9, 4 mức độ, có chế độ rau củ
 │   └── vuon-rau-noi-hinh/
 │       └── index.html            # Game nối hình rau củ quả (kiểu Pikachu), mở trực tiếp bằng trình duyệt
 └── reqs/
