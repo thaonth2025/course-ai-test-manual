@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cờ Caro Vườn</title>
+<link rel="icon" type="image/svg+xml" href="../assets/logo.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta name="theme-color" content="#2d5a36">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600&family=Noto+Color+Emoji&display=swap">
+<link rel="stylesheet" href="../assets/shell.css">
+<style>
+/* Board: cream graph paper, 15×15 cells, tomato vs broccoli pieces */
+.play { width: min(100%, 600px, max(300px, calc(100dvh - 300px))); }
+.turnbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.85rem; }
+.turnbar .who { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); }
+.turnbar .who.on { background: var(--board); border-color: var(--board); color: #fff; }
+.turnbar .mid { color: var(--muted); }
+.board { display: grid; grid-template-columns: repeat(15, 1fr); grid-template-rows: repeat(15, 1fr); aspect-ratio: 1; background: var(--tile); border: 3px solid var(--board);
+  border-radius: 10px; overflow: hidden; container-type: inline-size; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.pt { border: 0; padding: 0; margin: 0; background: none; border-right: 1px solid var(--tile-edge); border-bottom: 1px solid var(--tile-edge); display: grid; place-items: center;
+  font-family: var(--font-emoji); font-size: 18px; font-size: calc(100cqw / 15 * 0.66); line-height: 1; cursor: pointer; min-width: 0; min-height: 0; }
+.pt:nth-child(15n) { border-right: 0; }
+.pt.lr { border-bottom: 0; }
+@media (hover: hover) { .pt:hover:empty { background: rgba(255, 224, 138, .45); } }
+.pt:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.pt.last { box-shadow: inset 0 0 0 2px var(--accent); }
+.pt.win { background: var(--sel); }
+.pt.put { animation: put .2s ease-out; }
+.pt.hint { background: rgba(207, 69, 39, .15); }
+@keyframes put { from { transform: scale(.4); } }
+@media (prefers-reduced-motion: reduce) { .pt.put { animation: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hud">
+    <div class="brand">
+      <a class="back" href="../index.html"><img src="../assets/logo.svg" alt="">← Vườn Trò Chơi</a>
+      <h1>Cờ Caro <b>Vườn</b></h1>
+    </div>
+    <div class="stats">
+      <div class="stat"><span id="lblA">Bạn 🍅</span><strong id="sA">0</strong></div>
+      <div class="stat"><span id="lblB">Máy 🥦</span><strong id="sB">0</strong></div>
+      <div class="stat"><span>Ván</span><strong id="sRound">1</strong></div>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="info" id="info">Bạn đi trước. Chạm vào ô bất kỳ để đặt 🍅.</div>
+    <div class="controls">
+      <button class="btn icon" id="btnUndo" type="button" data-icon="undo" aria-label="Hoàn tác" title="Hoàn tác (Ctrl/Cmd + Z)"></button>
+      <button class="btn icon" id="btnNew" type="button" data-icon="users" aria-label="Ván mới / đổi chế độ" title="Ván mới / đổi chế độ"></button>
+      <button class="btn icon" id="btnSound" type="button" aria-label="Âm thanh"></button>
+    </div>
+  </div>
+
+  <div class="play">
+    <div class="turnbar"><span class="who" id="whoA"><span class="emo">🍅</span> <span id="nameA">Bạn</span></span><span class="mid" id="modeName">Máy · Vừa</span><span class="who" id="whoB"><span class="emo">🥦</span> <span id="nameB">Máy</span></span></div>
+    <div class="board" id="board" role="grid" aria-label="Bàn cờ 15×15"></div>
+    <div class="toast" id="toast"></div>
+    <div class="overlay" id="overlay" hidden></div>
+  </div>
+
+  <section class="rules">
+    <div>
+      <h2>Luật chơi</h2>
+      <ol>
+        <li>Hai bên lần lượt đặt 🍅 và 🥦 vào ô trống trên bàn 15×15.</li>
+        <li>Ai có 5 quân liên tiếp theo hàng ngang, cột dọc hoặc đường chéo trước là thắng. Dài hơn 5 cũng tính thắng.</li>
+        <li>Bàn kín mà chưa ai thắng là hoà.</li>
+        <li>Mỗi ván đổi người đi trước. Tỉ số được cộng dồn cho tới khi đổi chế độ.</li>
+        <li>Hoàn tác khi chơi với máy sẽ lùi cả nước của bạn lẫn nước của máy.</li>
+      </ol>
+    </div>
+    <div>
+      <h2>Chế độ chơi</h2>
+      <table class="keys">
+        <tr><th>Chế độ</th><th>Máy chơi thế nào</th></tr>
+        <tr><td>Máy · Dễ</td><td>Đi khá tuỳ hứng, đôi khi quên chặn.</td></tr>
+        <tr><td>Máy · Vừa</td><td>Luôn chặn khi bạn sắp đủ 5, ưu tiên nước tốt nhất trước mắt.</td></tr>
+        <tr><td>Máy · Khó</td><td>Nhìn ra cả thế cờ có khe hở (như 🍅🍅·🍅), tấn công và chặn sớm hơn.</td></tr>
+        <tr><td>2 người</td><td>Hai người chơi chung một máy.</td></tr>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script src="../assets/shell.js"></script>
+<script>
+const { $, store, wait, sound, bindSound, overlay, toaster, choices } = Vuon;
+const ov = overlay($('overlay')), toast = toaster($('toast'));
+sound.defs.put = T => T(0, 520, 0.06, 'triangle', 0.09, 440);
+sound.defs.put2 = T => T(0, 392, 0.06, 'triangle', 0.09, 330);
+
+const N = 15, PIECE = ['🍅', '🥦'];
+const MODES = {
+  easy: { title: 'Chơi với máy · Dễ', sub: 'Máy đi tuỳ hứng' },
+  medium: { title: 'Chơi với máy · Vừa', sub: 'Máy luôn chặn nước nguy hiểm' },
+  hard: { title: 'Chơi với máy · Khó', sub: 'Máy nhìn ra cả thế cờ có khe hở' },
+  duo: { title: '2 người', sub: 'Hai người chơi chung một máy' }
+};
+let mode = store.get('co-caro-mode') || 'medium';
+let board, history, turn, first = 0, round = 1, tally = [0, 0], over = false, busy = false, winLine = [];
+const boardEl = $('board');
+const els = [];
+
+/* ---------- Rules ---------- */
+const DIRS = [[0, 1], [1, 0], [1, 1], [1, -1]];
+const at = (r, c) => (r < 0 || c < 0 || r >= N || c >= N) ? -2 : board[r * N + c];
+function lineAt(i, p) {
+  const r = Math.floor(i / N), c = i % N;
+  for (const [dr, dc] of DIRS) {
+    const cells = [i];
+    for (let k = 1; at(r + dr * k, c + dc * k) === p; k++) cells.push((r + dr * k) * N + c + dc * k);
+    for (let k = 1; at(r - dr * k, c - dc * k) === p; k++) cells.push((r - dr * k) * N + c - dc * k);
+    if (cells.length >= 5) return cells;
+  }
+  return null;
+}
+
+/* ---------- Computer player: pattern scores for attack and defence ---------- */
+function patternScore(i, p) {
+  const r = Math.floor(i / N), c = i % N; let total = 0;
+  for (const [dr, dc] of DIRS) {
+    let count = 1, open = 0;
+    let k = 1; while (at(r + dr * k, c + dc * k) === p) { count++; k++; } if (at(r + dr * k, c + dc * k) === -1) open++;
+    k = 1; while (at(r - dr * k, c - dc * k) === p) { count++; k++; } if (at(r - dr * k, c - dc * k) === -1) open++;
+    if (count >= 5) total += 1e6;
+    else if (count === 4) total += open === 2 ? 1e5 : open === 1 ? 1e4 : 0;
+    else if (count === 3) total += open === 2 ? 5e3 : open === 1 ? 300 : 0;
+    else if (count === 2) total += open === 2 ? 200 : open === 1 ? 20 : 0;
+    else total += open === 2 ? 10 : open === 1 ? 2 : 0;
+  }
+  return total;
+}
+function candidates() {
+  const out = [];
+  for (let i = 0; i < N * N; i++) {
+    if (board[i] !== -1) continue;
+    const r = Math.floor(i / N), c = i % N; let near = false;
+    for (let dr = -2; dr <= 2 && !near; dr++) for (let dc = -2; dc <= 2; dc++) { const v = at(r + dr, c + dc); if (v >= 0) { near = true; break; } }
+    if (near) out.push(i);
+  }
+  if (!out.length) out.push(Math.floor(N / 2) * N + Math.floor(N / 2));
+  return out;
+}
+function ranked(p, defW) { return candidates().map(i => ({ i, s: patternScore(i, p) + defW * patternScore(i, 1 - p) })).sort((a, b) => b.s - a.s); }
+function aiMove(p) {
+  const opp = 1 - p, cands = candidates();
+  const winNow = cands.find(i => patternScore(i, p) >= 1e6); if (winNow !== undefined) return winNow;
+  const block = cands.find(i => patternScore(i, opp) >= 1e6);
+  if (block !== undefined && (mode !== 'easy' || Math.random() < 0.6)) return block;
+  if (mode === 'easy') { const top = ranked(p, 0.5).slice(0, 6); return top[Math.floor(Math.random() * top.length)].i; }
+  if (mode === 'medium') { const top = ranked(p, 0.9); const bestS = top[0].s; const ties = top.filter(x => x.s >= bestS * 0.97); return ties[Math.floor(Math.random() * ties.length)].i; }
+  // hard: score every 5-cell window through the move, which also sees broken lines like X·XX
+  let best = -1, picks = [];
+  for (const i of cands) {
+    const v = windowScore(i, p) + windowScore(i, opp);
+    if (v > best) { best = v; picks = [i]; } else if (v === best) picks.push(i);
+  }
+  return picks[Math.floor(Math.random() * picks.length)];
+}
+const WINDOW = [0, 1, 12, 120, 2000, 1e6];
+function windowScore(i, p) {
+  const r = Math.floor(i / N), c = i % N, opp = 1 - p; let total = 0;
+  for (const [dr, dc] of DIRS) for (let s = -4; s <= 0; s++) {
+    let cnt = 0, ok = true;
+    for (let k = s; k < s + 5; k++) { const v = k === 0 ? p : at(r + dr * k, c + dc * k); if (v === -2 || v === opp) { ok = false; break; } if (v === p) cnt++; }
+    if (ok) total += WINDOW[cnt];
+  }
+  return total;
+}
+
+/* ---------- Game flow ---------- */
+const isAI = p => mode !== 'duo' && p === 1;
+const nameOf = p => mode === 'duo' ? `Người ${p + 1}` : p === 0 ? 'Bạn' : 'Máy';
+function newRound(resetTally) {
+  if (resetTally) { tally = [0, 0]; round = 1; first = 0; }
+  board = new Array(N * N).fill(-1); history = []; winLine = []; over = false; busy = false; turn = first;
+  ov.hide(); paint(); info();
+  if (isAI(turn)) aiTurn();
+}
+function setMode(m) { mode = m; store.set('co-caro-mode', mode); newRound(true); }
+function put(i) {
+  board[i] = turn; history.push(i);
+  sound.play(turn === 0 ? 'put' : 'put2');
+  const line = lineAt(i, turn);
+  if (line) { winLine = line; endRound(turn); return; }
+  if (history.length === N * N) { endRound(-1); return; }
+  turn = 1 - turn; paint(i); info();
+  if (isAI(turn)) aiTurn();
+}
+async function aiTurn() {
+  busy = true; paint(); info();
+  await wait(history.length ? 420 : 250);
+  if (over) return;
+  busy = false;
+  put(aiMove(turn));
+}
+function endRound(w) {
+  over = true; busy = false;
+  if (w >= 0) tally[w]++;
+  paint(history[history.length - 1]);
+  const msg = w < 0 ? 'Hoà!' : mode === 'duo' ? `${nameOf(w)} ${PIECE[w]} thắng!` : w === 0 ? 'Bạn thắng!' : 'Máy thắng!';
+  sound.play(w === 1 && mode !== 'duo' ? 'lose' : 'win');
+  $('info').innerHTML = `<strong>${msg}</strong> Tỉ số ${tally[0]} – ${tally[1]}.`;
+  setTimeout(() => ov.show(msg, `<div class="big">${w < 0 ? '🤝' : PIECE[w]}</div><p>Tỉ số ${nameOf(0)} ${tally[0]} – ${tally[1]} ${nameOf(1)}</p>`,
+    [['Ván tiếp', true, () => { round++; first = 1 - first; newRound(false); }], ['Đổi chế độ', false, showModes]]), 900);
+}
+function undo() {
+  if (over || busy || !history.length) return;
+  const steps = mode === 'duo' ? 1 : (isAI(turn) ? 1 : 2);
+  for (let k = 0; k < steps && history.length; k++) { const i = history.pop(); board[i] = -1; }
+  turn = history.length % 2 === 0 ? first : 1 - first;
+  paint(history[history.length - 1]); info();
+  if (isAI(turn)) aiTurn();
+}
+function showModes() {
+  const items = Object.entries(MODES).map(([key, m]) => ({ key, title: m.title, sub: m.sub, note: key === mode ? 'đang chơi' : '' }));
+  ov.show('Chọn chế độ', '<p>Đổi chế độ sẽ bắt đầu lại tỉ số.</p>', !over && history.length ? [['Chơi tiếp ván này', false, () => ov.hide()]] : [], choices(items, it => setMode(it.key)));
+}
+
+/* ---------- Rendering ---------- */
+function build() {
+  boardEl.innerHTML = '';
+  for (let i = 0; i < N * N; i++) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'pt' + (i >= N * (N - 1) ? ' lr' : ''); b.dataset.i = i;
+    boardEl.appendChild(b); els[i] = b;
+  }
+}
+function paint(lastI) {
+  const win = new Set(winLine);
+  for (let i = 0; i < N * N; i++) {
+    const el = els[i], v = board[i];
+    const txt = v >= 0 ? PIECE[v] : '';
+    if (el.textContent !== txt) { el.textContent = txt; if (txt && i === lastI) { el.classList.remove('put'); void el.offsetWidth; el.classList.add('put'); } }
+    el.classList.toggle('last', i === lastI && !over);
+    el.classList.toggle('win', win.has(i));
+    el.setAttribute('aria-label', `Hàng ${Math.floor(i / N) + 1}, cột ${i % N + 1}: ${v === 0 ? 'cà chua' : v === 1 ? 'bông cải' : 'trống'}`);
+  }
+  $('sA').textContent = tally[0]; $('sB').textContent = tally[1]; $('sRound').textContent = round;
+  $('lblA').textContent = `${nameOf(0)} 🍅`; $('lblB').textContent = `${nameOf(1)} 🥦`;
+  $('nameA').textContent = nameOf(0); $('nameB').textContent = nameOf(1);
+  $('modeName').textContent = mode === 'duo' ? '2 người' : 'Máy · ' + MODES[mode].title.split('· ')[1];
+  $('whoA').classList.toggle('on', !over && turn === 0); $('whoB').classList.toggle('on', !over && turn === 1);
+  $('btnUndo').disabled = over || busy || !history.length;
+}
+function info() {
+  if (over) return;
+  const t = turn;
+  $('info').innerHTML = busy ? '<strong>Máy</strong> đang nghĩ…' : history.length ? `Lượt của <strong>${nameOf(t)}</strong> ${PIECE[t]}.` : `<strong>${nameOf(t)}</strong> đi trước. Chạm vào ô bất kỳ để đặt ${PIECE[t]}.`;
+}
+
+/* ---------- Input ---------- */
+boardEl.addEventListener('click', e => {
+  const b = e.target.closest('.pt'); if (!b || over || busy || isAI(turn)) return;
+  const i = Number(b.dataset.i); if (board[i] !== -1) return;
+  put(i);
+});
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); } });
+$('btnUndo').addEventListener('click', undo);
+$('btnNew').addEventListener('click', () => { if (!busy) showModes(); });
+bindSound();
+
+build(); newRound(true);
+</script>
+</body>
+</html>

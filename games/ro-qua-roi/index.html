@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rổ Quả Rơi</title>
+<link rel="icon" type="image/svg+xml" href="../assets/logo.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta name="theme-color" content="#2d5a36">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600&family=Noto+Color+Emoji&display=swap">
+<link rel="stylesheet" href="../assets/shell.css">
+<style>
+/* Board: a tall woven basket drawn on canvas; fruit chain strip underneath */
+.play { width: min(100%, 440px, max(280px, calc((100dvh - 300px) * 0.74))); }
+.basket { position: relative; width: 100%; aspect-ratio: 1 / 1.35; border: 5px solid var(--wood-dark); border-top: 0; border-radius: 0 0 28px 28px; overflow: hidden;
+  background: repeating-linear-gradient(45deg, #f1e5c8 0 10px, #ecdcb9 10px 20px); touch-action: none; cursor: crosshair; }
+.basket canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.chain { display: flex; justify-content: center; flex-wrap: wrap; align-items: center; gap: 2px; font-family: var(--font-emoji); font-size: 1.15rem; }
+.chain span.a { font-family: var(--font-display); color: var(--muted); font-size: 0.8rem; }
+.chain span.lock { filter: grayscale(1); opacity: .35; }
+.stat .emo { font-size: 1.15rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hud">
+    <div class="brand">
+      <a class="back" href="../index.html"><img src="../assets/logo.svg" alt="">← Vườn Trò Chơi</a>
+      <h1>Rổ Quả <b>Rơi</b></h1>
+    </div>
+    <div class="stats">
+      <div class="stat"><span>Điểm</span><strong id="sScore">0</strong></div>
+      <div class="stat"><span>Kỷ lục</span><strong id="sBest">0</strong></div>
+      <div class="stat"><span>Tiếp theo</span><strong class="emo" id="sNext">🍒</strong></div>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="info" id="info">Kéo ngang để chọn chỗ, thả tay để quả rơi.</div>
+    <div class="controls">
+      <button class="btn icon" id="btnPause" type="button" data-icon="pause" aria-label="Tạm dừng" title="Tạm dừng"></button>
+      <button class="btn icon" id="btnNew" type="button" data-icon="restart" aria-label="Ván mới" title="Ván mới"></button>
+      <button class="btn icon" id="btnSound" type="button" aria-label="Âm thanh"></button>
+    </div>
+  </div>
+
+  <div class="play">
+    <div class="basket" id="basket" aria-label="Rổ quả. Dùng phím mũi tên để di chuyển, Space để thả quả."><canvas id="cv"></canvas></div>
+    <div class="chain" id="chain" aria-label="Chuỗi gộp quả"></div>
+    <div class="toast" id="toast"></div>
+    <div class="overlay" id="overlay" hidden></div>
+  </div>
+
+  <section class="rules">
+    <div>
+      <h2>Luật chơi</h2>
+      <ol>
+        <li>Kéo ngang trên rổ để chọn chỗ, thả tay để quả rơi xuống. Quả lăn và va vào nhau như thật.</li>
+        <li>Hai quả giống nhau chạm nhau thì gộp thành quả lớn hơn một bậc theo chuỗi bên dưới rổ.</li>
+        <li>Quả nằm vượt vạch đỏ quá 2 giây là hết ván.</li>
+        <li>Mục tiêu: tạo được quả dưa hấu 🍉. Quả càng lớn thì gộp được càng nhiều điểm.</li>
+      </ol>
+    </div>
+    <div>
+      <h2>Phím tắt</h2>
+      <table class="keys">
+        <tr><td>Di chuyển</td><td><kbd>←</kbd> <kbd>→</kbd></td></tr>
+        <tr><td>Thả quả</td><td><kbd>Space</kbd> hoặc <kbd>↓</kbd></td></tr>
+        <tr><td>Tạm dừng</td><td><kbd>P</kbd></td></tr>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script src="../assets/shell.js"></script>
+<script>
+const { $, store, fmtN, sound, bindSound, overlay, toaster, ICONS } = Vuon;
+const ov = overlay($('overlay')), toast = toaster($('toast'));
+sound.defs.drop = T => T(0, 300, 0.08, 'sine', 0.07, 200);
+sound.defs.merge = (T, k = 0) => { const f = 392 * Math.pow(2, k * 2 / 12); T(0, f, 0.12); T(0.05, f * 1.5, 0.14, 'sine', 0.09); };
+
+// fruit chain: emoji, radius as a share of basket width, fill color, points for making it
+const FRUITS = [
+  ['🫐', 0.050, '#c3cff2', 1], ['🍒', 0.064, '#f6c6c6', 3], ['🍓', 0.079, '#f8d2cc', 6], ['🍋', 0.096, '#fbefb0', 10],
+  ['🍊', 0.114, '#fbd6a6', 15], ['🍎', 0.134, '#f6b4a1', 21], ['🍐', 0.154, '#e6f0b0', 28], ['🍑', 0.176, '#fbd3c2', 36],
+  ['🍍', 0.2, '#f7e3a0', 45], ['🥥', 0.226, '#e3d2bd', 55], ['🍉', 0.255, '#cfe6ae', 66]
+];
+const SPAWN = [0, 0, 1, 1, 2, 2, 3, 4];
+const G = 2600, LINE = 0.16, DANGER_MS = 2000;
+const basket = $('basket'), cv = $('cv'), ctx = cv.getContext('2d');
+let W = 0, H = 0, dpr = 1;
+let S = null, best = Number(store.get('ro-qua-roi-best')) || 0, maxEver = Number(store.get('ro-qua-roi-max')) || 0;
+let aimX = 0.5, last = 0, paused = false, raf = 0;
+
+function resize() {
+  const r = basket.getBoundingClientRect(); dpr = window.devicePixelRatio || 1;
+  const oldW = W; W = r.width; H = r.height;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (S && oldW) S.bodies.forEach(b => { b.x *= W / oldW; b.y *= W / oldW; });
+}
+const rad = k => FRUITS[k][1] * W;
+const pick = () => SPAWN[Math.floor(Math.random() * SPAWN.length)];
+
+function newGame() {
+  S = { bodies: [], cur: pick(), next: pick(), score: 0, cooldown: 0, dangerT: 0, over: false, top: 0 };
+  ov.hide(); paused = false; setPauseIcon(); hud();
+}
+function drop() {
+  if (!S || S.over || paused || ov.open || S.cooldown > 0) return;
+  const r = rad(S.cur), x = Math.min(W - r, Math.max(r, aimX * W));
+  S.bodies.push({ x, y: LINE * H * 0.5, vx: 0, vy: 0, r, k: S.cur, born: performance.now() });
+  S.cur = S.next; S.next = pick(); S.cooldown = 0.45;
+  sound.play('drop'); hud();
+}
+
+/* ---------- Physics: gravity, walls, circle collisions, same-fruit merging ---------- */
+function step(dt) {
+  const B = S.bodies;
+  for (const b of B) { b.vy += G * (W / 400) * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= 0.998; b.vy *= 0.998; }
+  for (let pass = 0; pass < 3; pass++) {
+    for (const b of B) {
+      if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx) * 0.2; }
+      if (b.x > W - b.r) { b.x = W - b.r; b.vx = -Math.abs(b.vx) * 0.2; }
+      if (b.y > H - b.r) { b.y = H - b.r; b.vy = -Math.abs(b.vy) * 0.15; b.vx *= 0.96; }
+    }
+    for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
+      const a = B[i], b = B[j];
+      if (a.dead || b.dead) continue;
+      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), min = a.r + b.r;
+      if (d >= min || d === 0) continue;
+      if (a.k === b.k && a.k < FRUITS.length - 1) { merge(a, b); continue; }
+      const nx = dx / d, ny = dy / d, overlap = min - d;
+      const ma = a.r * a.r, mb = b.r * b.r, tot = ma + mb;
+      a.x -= nx * overlap * (mb / tot); a.y -= ny * overlap * (mb / tot);
+      b.x += nx * overlap * (ma / tot); b.y += ny * overlap * (ma / tot);
+      const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+      if (rv < 0) {
+        const jimp = -(1 + 0.1) * rv / (1 / ma + 1 / mb);
+        a.vx -= jimp * nx / ma; a.vy -= jimp * ny / ma; b.vx += jimp * nx / mb; b.vy += jimp * ny / mb;
+        const tx = -ny, ty = nx, tv = (b.vx - a.vx) * tx + (b.vy - a.vy) * ty;
+        a.vx += tv * tx * 0.05; a.vy += tv * ty * 0.05; b.vx -= tv * tx * 0.05; b.vy -= tv * ty * 0.05;
+      }
+    }
+    if (B.some(b => b.dead)) S.bodies = B.filter(b => !b.dead);
+  }
+}
+function merge(a, b) {
+  a.dead = b.dead = true;
+  const k = a.k + 1;
+  S.bodies.push({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, vx: (a.vx + b.vx) / 2, vy: Math.min(a.vy, b.vy) / 2 - 60, r: rad(k), k, born: performance.now(), pop: 1 });
+  S.score += FRUITS[k][3];
+  if (S.score > best) { best = S.score; store.set('ro-qua-roi-best', String(best)); }
+  if (k > S.top) S.top = k;
+  if (k > maxEver) { maxEver = k; store.set('ro-qua-roi-max', String(maxEver)); if (k >= 5) toast(`Mở khoá: <span class="emo">${FRUITS[k][0]}</span>!`); }
+  sound.play(k === FRUITS.length - 1 ? 'win' : 'merge', k);
+  if (k === FRUITS.length - 1) toast('Dưa hấu! <span class="emo">🍉</span> Tuyệt vời!', 2200);
+  hud();
+}
+
+/* ---------- Loop ---------- */
+function frame(t) {
+  raf = requestAnimationFrame(frame);
+  const dt = Math.min(0.033, (t - (last || t)) / 1000); last = t;
+  if (!S || paused || S.over || ov.open) { draw(); return; }
+  S.cooldown = Math.max(0, S.cooldown - dt);
+  const sub = 6; for (let i = 0; i < sub; i++) step(dt / sub);
+  const now = performance.now(), lineY = LINE * H;
+  const danger = S.bodies.some(b => now - b.born > 1200 && b.y - b.r < lineY && Math.abs(b.vy) < 120);
+  S.dangerT = danger ? S.dangerT + dt * 1000 : 0;
+  if (S.dangerT > DANGER_MS) gameOver();
+  S.bodies.forEach(b => { if (b.pop) b.pop = Math.max(0, b.pop - dt * 4); });
+  draw();
+}
+function drawFruit(x, y, r, k, alpha = 1, pop = 0) {
+  const s = 1 + pop * 0.15;
+  ctx.globalAlpha = alpha;
+  ctx.beginPath(); ctx.arc(x, y, r * s, 0, Math.PI * 2); ctx.fillStyle = FRUITS[k][2]; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(0,0,0,.08)'; ctx.stroke();
+  ctx.font = `${Math.round(r * 1.25 * s)}px "Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(FRUITS[k][0], x, y + r * 0.08);
+  ctx.globalAlpha = 1;
+}
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  if (!S) return;
+  const lineY = LINE * H;
+  const warn = S.dangerT > 0;
+  ctx.setLineDash([8, 6]); ctx.lineWidth = 2;
+  ctx.strokeStyle = warn && Math.floor(performance.now() / 200) % 2 ? 'rgba(207,69,39,1)' : 'rgba(207,69,39,.55)';
+  ctx.beginPath(); ctx.moveTo(0, lineY); ctx.lineTo(W, lineY); ctx.stroke(); ctx.setLineDash([]);
+  if (!S.over) {
+    const r = rad(S.cur), x = Math.min(W - r, Math.max(r, aimX * W));
+    ctx.strokeStyle = 'rgba(29,42,27,.25)'; ctx.setLineDash([3, 5]); ctx.beginPath(); ctx.moveTo(x, lineY * 0.5 + r); ctx.lineTo(x, H); ctx.stroke(); ctx.setLineDash([]);
+    drawFruit(x, lineY * 0.5, r, S.cur, S.cooldown > 0 ? 0.4 : 1);
+  }
+  S.bodies.forEach(b => drawFruit(b.x, b.y, b.r, b.k, 1, b.pop || 0));
+  if (warn) { ctx.fillStyle = `rgba(207,69,39,${Math.min(0.18, S.dangerT / DANGER_MS * 0.18)})`; ctx.fillRect(0, 0, W, lineY); }
+}
+function hud() {
+  $('sScore').textContent = fmtN(S.score); $('sBest').textContent = fmtN(best); $('sNext').textContent = FRUITS[S.next][0];
+  $('chain').innerHTML = FRUITS.map(([e], k) => (k ? '<span class="a">›</span>' : '') + `<span class="${k > Math.max(maxEver, 4) ? 'lock' : ''}" title="${k > Math.max(maxEver, 4) ? 'Chưa tạo được' : ''}">${e}</span>`).join('');
+}
+function gameOver() {
+  S.over = true; sound.play('lose');
+  const record = S.score >= best && S.score > 0;
+  setTimeout(() => ov.show('Rổ đầy rồi!', `<div class="big">${FRUITS[S.top][0]}</div><p>${fmtN(S.score)} điểm · quả lớn nhất: ${FRUITS[S.top][0]}</p>` +
+    (record ? '<p class="record">Kỷ lục mới!</p>' : `<p>Kỷ lục: ${fmtN(best)}</p>`), [['Ván mới', true, newGame]]), 300);
+}
+function setPauseIcon() {
+  const b = $('btnPause'); b.innerHTML = paused ? ICONS.play : ICONS.pause;
+  b.title = paused ? 'Tiếp tục' : 'Tạm dừng'; b.setAttribute('aria-label', b.title);
+}
+function togglePause(force) {
+  if (!S || S.over) return;
+  paused = force !== undefined ? force : !paused; setPauseIcon();
+  if (paused) ov.show('Đang tạm dừng', '', [['Tiếp tục', true, () => togglePause(false)]]); else ov.hide();
+  last = 0;
+}
+
+/* ---------- Input ---------- */
+const setAim = e => { const r = basket.getBoundingClientRect(); aimX = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); };
+let pressing = false;
+basket.addEventListener('pointerdown', e => { if (ov.open) return; pressing = true; setAim(e); basket.setPointerCapture?.(e.pointerId); sound.ensure(); });
+basket.addEventListener('pointermove', e => { if (pressing || e.pointerType === 'mouse') setAim(e); });
+basket.addEventListener('pointerup', e => { if (!pressing) return; pressing = false; setAim(e); drop(); });
+basket.addEventListener('pointercancel', () => { pressing = false; });
+document.addEventListener('keydown', e => {
+  if (ov.open && e.key !== 'p' && e.key !== 'P') return;
+  if (e.key === 'ArrowLeft') { aimX = Math.max(0, aimX - 0.04); e.preventDefault(); }
+  else if (e.key === 'ArrowRight') { aimX = Math.min(1, aimX + 0.04); e.preventDefault(); }
+  else if (e.key === ' ' || e.key === 'ArrowDown') { drop(); e.preventDefault(); }
+  else if (e.key === 'p' || e.key === 'P') togglePause();
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && S && !S.over && !paused) togglePause(true); });
+window.addEventListener('resize', resize);
+$('btnPause').addEventListener('click', () => togglePause());
+$('btnNew').addEventListener('click', () => {
+  if (S && !S.over && S.score > 0) ov.show('Bắt đầu ván mới?', '<p>Rổ quả đang có sẽ bị đổ đi.</p>', [['Ván mới', true, newGame], ['Chơi tiếp', false, () => ov.hide()]]);
+  else newGame();
+});
+bindSound();
+
+resize(); newGame(); raf = requestAnimationFrame(frame);
+</script>
+</body>
+</html>

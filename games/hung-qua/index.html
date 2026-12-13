@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hứng Quả</title>
+<link rel="icon" type="image/svg+xml" href="../assets/logo.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta name="theme-color" content="#2d5a36">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600&family=Noto+Color+Emoji&display=swap">
+<link rel="stylesheet" href="../assets/shell.css">
+<style>
+/* Board: orchard sky drawn on canvas, grass strip at the bottom, basket follows the finger */
+.play { width: min(100%, 480px, max(280px, calc((100dvh - 300px) * 0.75))); }
+.sky { position: relative; width: 100%; aspect-ratio: 3 / 4; border-radius: 16px; overflow: hidden; touch-action: none; cursor: none;
+  background: linear-gradient(#bfe3f5, #e6f4e0 82%, #8bbf63 82%, #6fa54c); }
+.sky canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.stat .hearts { font-family: var(--font-emoji); font-size: 1rem; letter-spacing: 1px; }
+.legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; font-size: 0.82rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hud">
+    <div class="brand">
+      <a class="back" href="../index.html"><img src="../assets/logo.svg" alt="">← Vườn Trò Chơi</a>
+      <h1>Hứng <b>Quả</b></h1>
+    </div>
+    <div class="stats">
+      <div class="stat"><span>Điểm</span><strong id="sScore">0</strong></div>
+      <div class="stat"><span>Kỷ lục</span><strong id="sBest">0</strong></div>
+      <div class="stat"><span>Mạng</span><strong class="hearts" id="sLives">❤️❤️❤️</strong></div>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="info" id="info">Chuỗi hứng liên tiếp: <strong id="sCombo">0</strong></div>
+    <div class="controls">
+      <button class="btn icon" id="btnPause" type="button" data-icon="pause" aria-label="Tạm dừng" title="Tạm dừng (P)"></button>
+      <button class="btn icon" id="btnNew" type="button" data-icon="restart" aria-label="Ván mới" title="Ván mới"></button>
+      <button class="btn icon" id="btnSound" type="button" aria-label="Âm thanh"></button>
+    </div>
+  </div>
+
+  <div class="play">
+    <div class="sky" id="sky" aria-label="Vườn quả. Kéo ngang hoặc dùng phím mũi tên để di chuyển giỏ."><canvas id="cv"></canvas></div>
+    <div class="legend"><span><span class="emo">🍎🍌🍓🍊🍐</span> +1</span><span><span class="emo">🍇</span> +3</span><span><span class="emo">❤️</span> thêm mạng</span><span><span class="emo">🐛🪨</span> mất mạng</span></div>
+    <div class="toast" id="toast"></div>
+    <div class="overlay" id="overlay" hidden></div>
+  </div>
+
+  <section class="rules">
+    <div>
+      <h2>Luật chơi</h2>
+      <ol>
+        <li>Rau quả rơi từ trên cây xuống. Di chuyển cái giỏ để hứng.</li>
+        <li>Quả thường được 1 điểm, nho 🍇 được 3 điểm. Hứng được ❤️ thì thêm một mạng (tối đa 3).</li>
+        <li>Hứng phải 🐛 sâu hoặc 🪨 đá là mất một mạng. Hết 3 mạng là hết ván. Để rơi quả thì không mất mạng nhưng mất chuỗi.</li>
+        <li>Cứ 10 quả liên tiếp được thưởng thêm 5 điểm. Càng lâu đồ rơi càng nhanh và dày hơn.</li>
+      </ol>
+    </div>
+    <div>
+      <h2>Điều khiển</h2>
+      <table class="keys">
+        <tr><td>Điện thoại</td><td>Kéo ngón tay qua lại trên vườn</td></tr>
+        <tr><td>Máy tính</td><td>Rê chuột, hoặc <kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd></td></tr>
+        <tr><td>Tạm dừng</td><td><kbd>P</kbd></td></tr>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script src="../assets/shell.js"></script>
+<script>
+const { $, store, fmtN, sound, bindSound, overlay, toaster, ICONS } = Vuon;
+const ov = overlay($('overlay')), toast = toaster($('toast'));
+sound.defs.catch = (T, k = 0) => T(0, 660 + Math.min(k, 20) * 18, 0.08, 'triangle', 0.1);
+sound.defs.grape = T => { T(0, 880, 0.08, 'sine', 0.12); T(0.06, 1175, 0.12, 'sine', 0.12); };
+sound.defs.hurt = T => T(0, 220, 0.25, 'square', 0.06, 110);
+sound.defs.life = T => [659.25, 830.6, 987.8].forEach((f, k) => T(k * 0.07, f, 0.12, 'sine', 0.1));
+
+const ITEMS = {
+  good: [['🍎', 1], ['🍌', 1], ['🍓', 1], ['🍊', 1], ['🍐', 1]],
+  grape: ['🍇', 3], heart: ['❤️', 0], bad: ['🐛', '🪨']
+};
+const sky = $('sky'), cv = $('cv'), ctx = cv.getContext('2d');
+let W = 0, H = 0, dpr = 1, S = null, best = Number(store.get('hung-qua-best')) || 0, last = 0, paused = false, keys = {};
+
+function resize() {
+  const r = sky.getBoundingClientRect(); dpr = window.devicePixelRatio || 1;
+  const k = W ? r.width / W : 1; W = r.width; H = r.height;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (S) { S.bx *= k; S.items.forEach(it => { it.x *= k; it.y *= k; }); }
+}
+function newGame() {
+  S = { bx: W / 2, items: [], pops: [], score: 0, lives: 3, combo: 0, t: 0, spawnIn: 0.6, flash: 0, over: false, started: true };
+  paused = false; setPauseIcon(); ov.hide(); hud();
+}
+const groundY = () => H * 0.82;
+const basketW = () => W * 0.2;
+function spawn() {
+  const t = S.t, r = Math.random();
+  let emo, kind, val = 0;
+  const badChance = Math.min(0.32, 0.12 + t / 400);
+  if (S.lives < 3 && r < 0.025) { emo = ITEMS.heart[0]; kind = 'heart'; }
+  else if (r < 0.025 + badChance) { emo = ITEMS.bad[Math.floor(Math.random() * 2)]; kind = 'bad'; }
+  else if (r < 0.1 + badChance) { emo = ITEMS.grape[0]; kind = 'good'; val = 3; }
+  else { const g = ITEMS.good[Math.floor(Math.random() * ITEMS.good.length)]; emo = g[0]; kind = 'good'; val = g[1]; }
+  const speed = (150 + Math.min(330, t * 5.5)) * (W / 400) * (0.85 + Math.random() * 0.4) * (Math.random() < 0.12 ? 1.5 : 1);
+  const size = W * (kind === 'bad' ? 0.085 : 0.08);
+  S.items.push({ x: size + Math.random() * (W - size * 2), y: -size, vy: speed, emo, kind, val, size, rot: Math.random() * 0.6 - 0.3 });
+}
+function update(dt) {
+  S.t += dt;
+  const sp = W * 1.4;
+  if (keys.left) S.bx -= sp * dt;
+  if (keys.right) S.bx += sp * dt;
+  S.bx = Math.min(W - basketW() / 2, Math.max(basketW() / 2, S.bx));
+  S.spawnIn -= dt;
+  if (S.spawnIn <= 0) { spawn(); S.spawnIn = Math.max(0.3, 0.95 - S.t / 90) * (0.7 + Math.random() * 0.6); }
+  const catchY = groundY() - W * 0.06, bw = basketW();
+  for (const it of S.items) {
+    it.y += it.vy * dt;
+    if (!it.done && it.y + it.size * 0.4 >= catchY && it.y <= catchY + W * 0.06 && Math.abs(it.x - S.bx) < bw * 0.55) { it.done = true; caught(it); }
+    else if (!it.done && it.y - it.size > H) { it.done = true; if (it.kind === 'good') S.combo = 0; hud(); }
+  }
+  S.items = S.items.filter(it => !it.done);
+  S.pops.forEach(p => { p.y -= 40 * dt; p.life -= dt; });
+  S.pops = S.pops.filter(p => p.life > 0);
+  S.flash = Math.max(0, S.flash - dt * 3);
+}
+function caught(it) {
+  if (it.kind === 'bad') {
+    S.lives--; S.combo = 0; S.flash = 1; sound.play('hurt');
+    if (navigator.vibrate) { try { navigator.vibrate(60); } catch (e) {} }
+    pop(it.x, '−1 ❤️', '#c4321a');
+    if (S.lives <= 0) { gameOver(); return; }
+  } else if (it.kind === 'heart') {
+    S.lives = Math.min(3, S.lives + 1); sound.play('life'); pop(it.x, '+❤️', '#c4321a');
+  } else {
+    S.combo++; S.score += it.val; pop(it.x, '+' + it.val, '#2d5a36');
+    sound.play(it.val > 1 ? 'grape' : 'catch', S.combo);
+    if (S.combo % 10 === 0) { S.score += 5; toast(`Chuỗi ${S.combo}! +5`); }
+    if (S.score > best) { best = S.score; store.set('hung-qua-best', String(best)); }
+  }
+  hud();
+}
+function pop(x, text, color) { S.pops.push({ x, y: groundY() - W * 0.14, text, color, life: 0.8 }); }
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  if (!S) return;
+  // tree canopy along the top
+  ctx.fillStyle = '#5e9443';
+  for (let k = 0; k < 7; k++) { ctx.beginPath(); ctx.arc(W * (k / 6), -W * 0.02, W * 0.11, 0, Math.PI * 2); ctx.fill(); }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const it of S.items) {
+    ctx.save(); ctx.translate(it.x, it.y); ctx.rotate(it.rot);
+    ctx.font = `${Math.round(it.size)}px "Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif`;
+    ctx.fillText(it.emo, 0, 0); ctx.restore();
+  }
+  const bw = basketW();
+  ctx.font = `${Math.round(bw * 0.95)}px "Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif`;
+  ctx.fillText('🧺', S.bx, groundY() - bw * 0.12);
+  ctx.font = `800 ${Math.round(W * 0.05)}px "Baloo 2", sans-serif`;
+  S.pops.forEach(p => { ctx.globalAlpha = Math.min(1, p.life * 2); ctx.fillStyle = p.color; ctx.fillText(p.text, p.x, p.y); });
+  ctx.globalAlpha = 1;
+  if (S.flash > 0) { ctx.fillStyle = `rgba(207,69,39,${S.flash * 0.25})`; ctx.fillRect(0, 0, W, H); }
+}
+function frame(t) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.033, (t - (last || t)) / 1000); last = t;
+  if (S && !S.over && !paused && !ov.open) update(dt);
+  draw();
+}
+function hud() {
+  $('sScore').textContent = fmtN(S.score); $('sBest').textContent = fmtN(best);
+  $('sLives').textContent = '❤️'.repeat(Math.max(0, S.lives)) + '🤍'.repeat(3 - Math.max(0, S.lives));
+  $('sCombo').textContent = S.combo;
+}
+function gameOver() {
+  S.over = true; sound.play('lose'); hud();
+  const record = S.score >= best && S.score > 0;
+  setTimeout(() => ov.show('Hết mạng!', `<div class="big">🧺</div><p>${fmtN(S.score)} điểm trong ${Math.floor(S.t)} giây</p>` +
+    (record ? '<p class="record">Kỷ lục mới!</p>' : `<p>Kỷ lục: ${fmtN(best)}</p>`), [['Chơi lại', true, newGame]]), 400);
+}
+function setPauseIcon() { const b = $('btnPause'); b.innerHTML = paused ? ICONS.play : ICONS.pause; b.title = paused ? 'Tiếp tục (P)' : 'Tạm dừng (P)'; b.setAttribute('aria-label', paused ? 'Tiếp tục' : 'Tạm dừng'); }
+function togglePause(force) {
+  if (!S || S.over) return;
+  paused = force !== undefined ? force : !paused; setPauseIcon();
+  if (paused) ov.show('Đang tạm dừng', '', [['Tiếp tục', true, () => togglePause(false)]]); else ov.hide();
+  last = 0;
+}
+
+/* ---------- Input ---------- */
+const follow = e => { const r = sky.getBoundingClientRect(); if (S) S.bx = e.clientX - r.left; };
+sky.addEventListener('pointerdown', e => { follow(e); sky.setPointerCapture?.(e.pointerId); sound.ensure(); });
+sky.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.buttons || e.pointerType === 'touch') follow(e); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { keys.left = true; e.preventDefault(); }
+  if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { keys.right = true; e.preventDefault(); }
+  if (e.key === 'p' || e.key === 'P') togglePause();
+});
+document.addEventListener('keyup', e => {
+  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+  if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && S && !S.over && !paused && !ov.open) togglePause(true); });
+window.addEventListener('resize', resize);
+$('btnPause').addEventListener('click', () => togglePause());
+$('btnNew').addEventListener('click', () => newGame());
+bindSound();
+
+resize();
+S = { bx: W / 2, items: [], pops: [], score: 0, lives: 3, combo: 0, t: 0, spawnIn: 0, flash: 0, over: true };
+// a still frame behind the start card shows what the game looks like
+[['🍎', 0.2, 0.25], ['🍌', 0.7, 0.4], ['🐛', 0.4, 0.55], ['🍇', 0.62, 0.68]].forEach(([emo, x, y]) => S.items.push({ x: W * x, y: H * y, vy: 0, emo, size: W * 0.08, rot: 0 }));
+hud();
+ov.show('Hứng Quả', '<div class="big">🧺</div><p>Kéo ngang để di chuyển giỏ. Hứng rau quả, tránh 🐛 và 🪨.</p>', [['Bắt đầu', true, newGame]]);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

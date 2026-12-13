@@ -61,7 +61,7 @@ header p { margin: 10px 0 0; color: var(--muted); max-width: 52ch; }
 .count { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
 
 .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 228px), 1fr)); gap: 18px; }
-.card { display: grid; grid-template-rows: auto 1fr; grid-template-columns: minmax(0, 1fr); min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden;
+.card { display: flex; flex-direction: column; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden;
   color: inherit; text-decoration: none; transition: transform .18s, box-shadow .18s, border-color .18s; }
 a.card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(20, 40, 20, .16); border-color: var(--muted); }
 a.card:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
@@ -69,14 +69,15 @@ a.card:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .badge { position: absolute; top: 12px; left: 12px; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
   padding: 4px 10px; border-radius: 99px; background: var(--sel); color: #1d2a1b; z-index: 2; }
 .card.soon .badge { background: var(--surface); color: var(--muted); }
-.body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 10px; }
+.body { flex: 1; padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; }
 .genre { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
 .body h2 { margin: -6px 0 0; font-family: var(--font-display); font-size: 1.45rem; line-height: 1.15; }
 .body p { margin: 0; color: var(--muted); }
-.facts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.facts li { font-size: 0.78rem; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--line); }
+.body p.tag { font-size: 0.9rem; line-height: 1.4; }
 .foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 4px; }
-.best { font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.best { min-width: 0; font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.best .cup { font-family: var(--font-emoji); margin-right: 4px; }
+.best small { font-size: 0.78rem; }
 .best strong { font-family: var(--font-display); color: var(--ink); font-size: 1.05rem; }
 .play { white-space: nowrap; flex: none; font-weight: 600; font-size: 0.92rem; padding: 9px 16px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); }
 .card.soon .play { background: none; color: var(--muted); border: 1px dashed var(--line); }
@@ -121,6 +122,43 @@ a.card:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .mini-nono span.red { background: #d9412b; }
 .mini-nono span.grn { background: #4f9a3a; }
 
+/* Thumbnail: o an quan board */
+.mini-oaq { display: grid; grid-template-columns: 1.3fr repeat(5, 1fr) 1.3fr; grid-template-rows: 1fr 1fr; gap: 3px; padding: 5px; width: min(100%, 210px); aspect-ratio: 7.6 / 3.2; background: #8a6236; border-radius: 14px; }
+.mini-oaq span { background: #b98a55; border-radius: 5px; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 2px; padding: 3px; box-shadow: inset 0 2px 3px rgba(0,0,0,.3); }
+.mini-oaq span.q { grid-row: span 2; border-radius: 99px 6px 6px 99px; font-family: var(--font-emoji); font-size: 18px; }
+.mini-oaq span.q:nth-of-type(7) { border-radius: 6px 99px 99px 6px; }
+.mini-oaq span.s { box-shadow: inset 0 0 0 2px #ffe08a; }
+.mini-oaq i { width: 6px; height: 6px; border-radius: 50%; background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.9) 0 18%, rgba(255,255,255,0) 34%), #e63946; box-shadow: 0 1px 1px rgba(0,0,0,.4); }
+.mini-oaq i:nth-child(5n+2) { background-color: #ffd166; } .mini-oaq i:nth-child(5n+3) { background-color: #2bb673; }
+.mini-oaq i:nth-child(5n+4) { background-color: #1d8fd1; } .mini-oaq i:nth-child(5n+5) { background-color: #8e5bb5; }
+
+/* Thumbnail: baskets */
+.mini-sort { display: flex; gap: 8px; align-items: flex-end; }
+.mini-sort span { width: 30px; height: 104px; display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; padding: 3px 0 6px; border: 3px solid #b98a55; border-top: 0; border-radius: 0 0 12px 12px; background: rgba(255,255,255,.08); }
+.mini-sort span.up { transform: translateY(-8px); border-color: #ffe08a; }
+.mini-sort span.ok { border-color: #8fd16a; }
+.mini-sort i { font-style: normal; font-family: var(--font-emoji); font-size: 17px; line-height: 1.1; }
+
+/* Thumbnail: block plot */
+.mini-blocks { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; padding: 4px; width: min(100%, 150px); aspect-ratio: 1; background: #5b4128; border-radius: 8px; }
+.mini-blocks i { border-radius: 2px; background: #74553a; }
+.mini-blocks i.row { outline: 2px solid #ffe08a; outline-offset: -1px; }
+
+/* Thumbnail: fruit basket */
+.mini-drop { position: relative; width: 136px; height: 150px; border: 4px solid #b98a55; border-top: 0; border-radius: 0 0 18px 18px; background: repeating-linear-gradient(45deg, #f1e5c8 0 7px, #ecdcb9 7px 14px); }
+.mini-drop::before { content: ""; position: absolute; left: 0; right: 0; top: 40px; border-top: 2px dashed rgba(207,69,39,.6); }
+.mini-drop i { position: absolute; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-family: var(--font-emoji); font-size: 20px; }
+
+/* Thumbnail: orchard catch */
+.mini-catch { position: relative; width: 190px; height: 150px; border-radius: 10px; overflow: hidden; background: linear-gradient(#bfe3f5, #e6f4e0 76%, #8bbf63 76%); }
+.mini-catch i { position: absolute; font-style: normal; font-family: var(--font-emoji); font-size: 22px; }
+.mini-catch i.b { font-size: 38px; }
+
+/* Thumbnail: caro board */
+.mini-caro { display: grid; grid-template-columns: repeat(9, 1fr); width: min(100%, 150px); aspect-ratio: 1; background: var(--tile); border: 2px solid #8fd16a; border-radius: 6px; overflow: hidden; }
+.mini-caro i { border-right: 1px solid #d6c59c; border-bottom: 1px solid #d6c59c; display: grid; place-items: center; font-style: normal; font-family: var(--font-emoji); font-size: 11px; }
+.mini-caro i.w { background: #ffe08a; }
+
 /* Thumbnail: sudoku grid */
 .mini-sudoku { display: grid; grid-template-columns: repeat(9, 1fr); width: min(100%, 150px); aspect-ratio: 1; background: var(--tile);
   border: 2px solid var(--ink); border-radius: 4px; overflow: hidden; }
@@ -161,10 +199,9 @@ a.card:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
       <div class="body">
         <span class="genre">Nối hình</span>
         <h2>Vườn Rau Nối Hình</h2>
-        <p>Nối 2 ô rau củ giống nhau bằng đường gấp khúc rẽ tối đa 2 lần. Mỗi màn có một kiểu dồn bàn khác nhau.</p>
-        <ul class="facts"><li>144 ô mỗi màn</li><li>9 kiểu dồn bàn</li><li>10 lượt xáo</li></ul>
+        <p class="tag">Nối 2 ô rau củ giống nhau.</p>
         <div class="foot">
-          <span class="best" data-best-key="vuon-rau-best">Kỷ lục <strong>chưa có</strong></span>
+          <span class="best" data-best-key="vuon-rau-best" title="Kỷ lục điểm"><span class="cup">🏆</span><strong>—</strong></span>
           <span class="play">Chơi ngay</span>
         </div>
       </div>
@@ -178,10 +215,9 @@ a.card:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
       <div class="body">
         <span class="genre">Giải đố số</span>
         <h2>Sudoku</h2>
-        <p>Điền số 1 đến 9 sao cho mỗi hàng, mỗi cột và mỗi khối 3×3 đều không trùng số.</p>
-        <ul class="facts"><li>Bàn 9×9</li><li>4 mức độ khó</li><li>Chế độ rau củ</li></ul>
+        <p class="tag">Điền số 1–9 không trùng hàng, cột, khối.</p>
         <div class="foot">
-          <span class="best" id="sudokuBest">Kỷ lục <strong>chưa có</strong></span>
+          <span class="best" id="sudokuBest"><span class="cup">🏆</span><strong>—</strong></span>
           <span class="play">Chơi ngay</span>
         </div>
       </div>
@@ -199,10 +235,9 @@ a.card:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
       <div class="body">
         <span class="genre">Gộp ô</span>
         <h2>Vườn Lớn Lên</h2>
-        <p>Vuốt để dồn các ô. Hai ô cùng giai đoạn gộp lại thành cây lớn hơn, từ hạt giống đến cây cổ thụ.</p>
-        <ul class="facts"><li>Bàn 4×4</li><li>13 giai đoạn</li><li>3 lượt hoàn tác</li></ul>
+        <p class="tag">Gộp ô cho hạt giống lớn thành cây cổ thụ.</p>
         <div class="foot">
-          <span class="best" data-best-key="vuon-lon-len-best">Kỷ lục <strong>chưa có</strong></span>
+          <span class="best" data-best-key="vuon-lon-len-best" title="Kỷ lục điểm"><span class="cup">🏆</span><strong>—</strong></span>
           <span class="play">Chơi ngay</span>
         </div>
       </div>
@@ -215,10 +250,9 @@ a.card:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
       <div class="body">
         <span class="genre">Suy luận</span>
         <h2>Bắt Sâu</h2>
-        <p>Đào đất tìm ruộng sạch. Số trên ô cho biết quanh đó có mấy con sâu, cắm cờ chỗ nghi có sâu.</p>
-        <ul class="facts"><li>3 cỡ ruộng</li><li>Lần đào đầu an toàn</li><li>Cắm cờ 🚩</li></ul>
+        <p class="tag">Đào ruộng sạch, cắm cờ chỗ có sâu.</p>
         <div class="foot">
-          <span class="best" id="batSauBest">Kỷ lục <strong>chưa có</strong></span>
+          <span class="best" id="batSauBest"><span class="cup">🏆</span><strong>—</strong></span>
           <span class="play">Chơi ngay</span>
         </div>
       </div>
@@ -235,10 +269,9 @@ a.card:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
       <div class="body">
         <span class="genre">Trí nhớ</span>
         <h2>Lật Thẻ Rau Củ</h2>
-        <p>Lật 2 thẻ mỗi lượt để tìm cặp rau củ giống nhau. Nhớ vị trí để xong bàn với ít lượt nhất.</p>
-        <ul class="facts"><li>3 mức 4×4 → 6×6</li><li>Chấm sao</li><li>Hợp cả trẻ em</li></ul>
+        <p class="tag">Lật thẻ tìm cặp rau củ giống nhau.</p>
         <div class="foot">
-          <span class="best" id="latTheBest">Kỷ lục <strong>chưa có</strong></span>
+          <span class="best" id="latTheBest"><span class="cup">🏆</span><strong>—</strong></span>
           <span class="play">Chơi ngay</span>
         </div>
       </div>
@@ -257,10 +290,9 @@ a.card:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
       <div class="body">
         <span class="genre">Ghép 3</span>
         <h2>Chợ Ghép Ba</h2>
-        <p>Đổi chỗ 2 ô cạnh nhau để có 3 rau củ thẳng hàng. Ăn dây chuyền, tạo ô đặc biệt, hoàn thành mục tiêu từng màn.</p>
-        <ul class="facts"><li>Nhiều màn</li><li>3 loại ô đặc biệt</li><li>Dọn cỏ dại 🌿</li></ul>
+        <p class="tag">Ghép 3 rau củ thẳng hàng để thu hoạch.</p>
         <div class="foot">
-          <span class="best" id="choBest">Tiến độ <strong>màn 1</strong></span>
+          <span class="best" id="choBest">Màn <strong>1</strong></span>
           <span class="play">Chơi ngay</span>
         </div>
       </div>
@@ -273,10 +305,99 @@ a.card:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
       <div class="body">
         <span class="genre">Giải đố hình</span>
         <h2>Tranh Ô Số</h2>
-        <p>Dựa vào số gợi ý ở đầu hàng, đầu cột để tô ô. Giải xong hiện ra bức tranh rau củ bằng pixel màu.</p>
-        <ul class="facts"><li>10 bức tranh</li><li>5×5 và 10×10</li><li>Bộ sưu tập</li></ul>
+        <p class="tag">Tô ô theo số để hiện tranh rau củ.</p>
         <div class="foot">
           <span class="best" id="nonoBest">Đã giải <strong>0/10</strong></span>
+          <span class="play">Chơi ngay</span>
+        </div>
+      </div>
+    </a>
+    <a class="card live" href="o-an-quan/index.html">
+      <div class="thumb">
+        <span class="badge">Chơi được</span>
+        <div class="mini-oaq" aria-hidden="true"><span class="q">🍈</span><span><i></i><i></i><i></i><i></i><i></i></span><span><i></i><i></i><i></i></span><span></span><span><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span><i></i><i></i></span><span class="q">🍈</span><span><i></i><i></i><i></i><i></i></span><span class="s"><i></i><i></i><i></i><i></i><i></i></span><span><i></i></span><span><i></i><i></i><i></i><i></i><i></i><i></i></span><span><i></i><i></i><i></i></span></div>
+      </div>
+      <div class="body">
+        <span class="genre">Dân gian · đối kháng</span>
+        <h2>Ô Ăn Quan</h2>
+        <p class="tag">Rải hạt, ăn quan, chơi với máy hoặc bạn bè.</p>
+        <div class="foot">
+          <span class="best" id="oaqBest"><span class="cup">🏆</span><strong>0</strong> <small>thắng</small></span>
+          <span class="play">Chơi ngay</span>
+        </div>
+      </div>
+    </a>
+    <a class="card live" href="xep-rau/index.html">
+      <div class="thumb">
+        <span class="badge">Chơi được</span>
+        <div class="mini-sort" aria-hidden="true"><span class="up"><i>🥕</i><i>🍆</i><i>🍅</i><i>🍅</i></span><span><i>🌽</i><i>🍅</i><i>🍅</i></span><span class="ok"><i>🥦</i><i>🥦</i><i>🥦</i><i>🥦</i></span><span><i>🍆</i><i>🌽</i><i>🥕</i><i>🍆</i></span><span><i>🥕</i><i>🌽</i></span></div>
+      </div>
+      <div class="body">
+        <span class="genre">Xếp loại</span>
+        <h2>Xếp Rau Vào Giỏ</h2>
+        <p class="tag">Chuyển rau giữa các giỏ cho mỗi giỏ một loại.</p>
+        <div class="foot">
+          <span class="best" id="sortBest">Màn <strong>1</strong></span>
+          <span class="play">Chơi ngay</span>
+        </div>
+      </div>
+    </a>
+    <a class="card live" href="luong-rau/index.html">
+      <div class="thumb">
+        <span class="badge">Chơi được</span>
+        <div class="mini-blocks" id="miniBlocks" aria-hidden="true"></div>
+      </div>
+      <div class="body">
+        <span class="genre">Xếp khối</span>
+        <h2>Luống Rau</h2>
+        <p class="tag">Đặt khối kín hàng, kín cột để thu hoạch.</p>
+        <div class="foot">
+          <span class="best" data-best-key="luong-rau-best" title="Kỷ lục điểm"><span class="cup">🏆</span><strong>—</strong></span>
+          <span class="play">Chơi ngay</span>
+        </div>
+      </div>
+    </a>
+    <a class="card live" href="ro-qua-roi/index.html">
+      <div class="thumb">
+        <span class="badge">Chơi được</span>
+        <div class="mini-drop" aria-hidden="true"><i style="width:64px;height:64px;left:4px;bottom:2px;background:#e6f0b0">🍐</i><i style="width:56px;height:56px;left:70px;bottom:2px;background:#f6b4a1">🍎</i><i style="width:44px;height:44px;left:20px;bottom:62px;background:#fbd6a6">🍊</i><i style="width:38px;height:38px;left:64px;bottom:56px;background:#fbefb0">🍋</i><i style="width:30px;height:30px;left:100px;bottom:58px;background:#f6c6c6">🍒</i><i style="width:30px;height:30px;left:52px;top:4px;background:#f8d2cc">🍓</i></div>
+      </div>
+      <div class="body">
+        <span class="genre">Thả rơi & gộp</span>
+        <h2>Rổ Quả Rơi</h2>
+        <p class="tag">Thả quả vào rổ, hai quả giống nhau gộp thành quả to hơn.</p>
+        <div class="foot">
+          <span class="best" data-best-key="ro-qua-roi-best" title="Kỷ lục điểm"><span class="cup">🏆</span><strong>—</strong></span>
+          <span class="play">Chơi ngay</span>
+        </div>
+      </div>
+    </a>
+    <a class="card live" href="hung-qua/index.html">
+      <div class="thumb">
+        <span class="badge">Chơi được</span>
+        <div class="mini-catch" aria-hidden="true"><i style="left:18px;top:30px">🍎</i><i style="left:120px;top:52px">🍌</i><i style="left:62px;top:74px">🐛</i><i style="left:150px;top:96px">🍇</i><i class="b" style="left:76px;bottom:12px">🧺</i></div>
+      </div>
+      <div class="body">
+        <span class="genre">Hành động</span>
+        <h2>Hứng Quả</h2>
+        <p class="tag">Di chuyển giỏ hứng quả, tránh sâu và đá.</p>
+        <div class="foot">
+          <span class="best" data-best-key="hung-qua-best" title="Kỷ lục điểm"><span class="cup">🏆</span><strong>—</strong></span>
+          <span class="play">Chơi ngay</span>
+        </div>
+      </div>
+    </a>
+    <a class="card live" href="co-caro/index.html">
+      <div class="thumb">
+        <span class="badge">Chơi được</span>
+        <div class="mini-caro" id="miniCaro" aria-hidden="true"></div>
+      </div>
+      <div class="body">
+        <span class="genre">Đối kháng</span>
+        <h2>Cờ Caro Vườn</h2>
+        <p class="tag">Ai có 5 quân liên tiếp trước thì thắng.</p>
+        <div class="foot">
+          <span class="best">Bàn <strong>15×15</strong></span>
           <span class="play">Chơi ngay</span>
         </div>
       </div>
@@ -326,9 +447,11 @@ function showTimeRecord(key, levels, elId) {
   const hit = levels.find(([k]) => rec[k] > 0);
   if (!hit) return;
   const t = Math.floor(rec[hit[0]]);
-  document.getElementById(elId).innerHTML = `Kỷ lục ${hit[1]} <strong>${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}</strong>`;
+  const el = document.getElementById(elId), time = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+  el.innerHTML = `<span class="cup">🏆</span><strong>${time}</strong>`;
+  el.title = `Kỷ lục ${hit[2] || hit[1]}: ${time}`;
 }
-showTimeRecord('bat-sau-best', [['large', 'ruộng lớn'], ['medium', 'ruộng vừa'], ['small', 'ruộng nhỏ']], 'batSauBest');
+showTimeRecord('bat-sau-best', [['large', '16×16', 'ruộng lớn'], ['medium', '12×12', 'ruộng vừa'], ['small', '9×9', 'ruộng nhỏ']], 'batSauBest');
 
 // Lật Thẻ: fewest turns on the biggest level that has a record
 (function () {
@@ -336,7 +459,7 @@ showTimeRecord('bat-sau-best', [['large', 'ruộng lớn'], ['medium', 'ruộng 
   try { rec = JSON.parse(localStorage.getItem('lat-the-best') || 'null'); } catch (e) {}
   if (!rec) return;
   const hit = [['hard', 'Khó'], ['medium', 'Vừa'], ['easy', 'Dễ']].find(([k]) => rec[k] && rec[k].turns);
-  if (hit) document.getElementById('latTheBest').innerHTML = `Kỷ lục ${hit[1]} <strong>${rec[hit[0]].turns} lượt</strong>`;
+  if (hit) { const el = document.getElementById('latTheBest'); el.innerHTML = `<span class="cup">🏆</span><strong>${rec[hit[0]].turns}</strong> <small>lượt</small>`; el.title = `Kỷ lục mức ${hit[1]}: ${rec[hit[0]].turns} lượt`; }
 })();
 
 // Chợ Ghép Ba: furthest level reached and total stars
@@ -345,7 +468,7 @@ showTimeRecord('bat-sau-best', [['large', 'ruộng lớn'], ['medium', 'ruộng 
   try { pr = JSON.parse(localStorage.getItem('cho-ghep-ba-progress') || 'null'); } catch (e) {}
   if (!pr || !pr.unlocked) return;
   const stars = Object.values(pr.stars || {}).reduce((a, b) => a + b, 0);
-  document.getElementById('choBest').innerHTML = `Tiến độ <strong>màn ${pr.unlocked}</strong>${stars ? ' · ' + stars + ' ⭐' : ''}`;
+  document.getElementById('choBest').innerHTML = `Màn <strong>${pr.unlocked}</strong>${stars ? ' · ' + stars + ' ⭐' : ''}`;
 })();
 
 // Tranh Ô Số thumbnail: the 5×5 apple, half solved (top rows shown in color), plus solved count
@@ -364,11 +487,45 @@ showTimeRecord('bat-sau-best', [['large', 'ruộng lớn'], ['medium', 'ruộng 
   if (pr && pr.solved) document.getElementById('nonoBest').innerHTML = `Đã giải <strong>${Object.keys(pr.solved).length}/10</strong>`;
 })();
 
+// Ô Ăn Quan: total wins against the computer
+(function () {
+  let st = null;
+  try { st = JSON.parse(localStorage.getItem('o-an-quan-stats') || 'null'); } catch (e) {}
+  if (!st) return;
+  const w = Object.values(st).reduce((a, r) => a + (r.w || 0), 0);
+  const el = document.getElementById('oaqBest'); el.innerHTML = `<span class="cup">🏆</span><strong>${w}</strong> <small>thắng</small>`; el.title = `Đã thắng máy ${w} ván`;
+})();
+
+// Xếp Rau: furthest level unlocked
+(function () {
+  let pr = null;
+  try { pr = JSON.parse(localStorage.getItem('xep-rau-progress') || 'null'); } catch (e) {}
+  if (!pr || !pr.unlocked) return;
+  const stars = Object.values(pr.stars || {}).reduce((a, b) => a + b, 0);
+  document.getElementById('sortBest').innerHTML = `Màn <strong>${pr.unlocked}</strong>${stars ? ' · ' + stars + ' ⭐' : ''}`;
+})();
+
+// Luống Rau thumbnail
+(function () {
+  const plan = ['........', '..aa....', '..a..bb.', 'c...ddb.', 'ccdd..dd', 'c.eeee..', 'bb..e..a', 'bbb.eaaa'];
+  const col = { a: '#e0583c', b: '#f08a24', c: '#f4cf3a', d: '#6fb04a', e: '#8e5bb5' };
+  document.getElementById('miniBlocks').innerHTML = plan.map((row, r) => [...row].map(ch => `<i class="${r === 4 ? 'row' : ''}" style="${ch === '.' ? '' : 'background:' + col[ch]}"></i>`).join('')).join('');
+})();
+
+// Cờ Caro thumbnail: a winning tomato diagonal
+(function () {
+  const P = { '1,1': '🥦', '2,2': '🍅', '2,3': '🥦', '3,3': '🍅', '3,4': '🥦', '4,4': '🍅', '4,5': '🥦', '5,5': '🍅', '6,6': '🍅', '1,5': '🥦', '5,2': '🥦', '2,5': '🍅' };
+  const W = ['2,2', '3,3', '4,4', '5,5', '6,6'];
+  let h = '';
+  for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) { const k = r + ',' + c; h += `<i class="${W.includes(k) ? 'w' : ''}">${P[k] || ''}</i>`; }
+  document.getElementById('miniCaro').innerHTML = h;
+})();
+
 // Best scores saved by each game in this browser
 document.querySelectorAll('[data-best-key]').forEach(el => {
   let v = null;
   try { v = localStorage.getItem(el.dataset.bestKey); } catch (e) {}
-  if (v && Number(v) > 0) el.querySelector('strong').textContent = Number(v).toLocaleString('vi-VN') + ' điểm';
+  if (v && Number(v) > 0) { const n = Number(v).toLocaleString('vi-VN'); el.querySelector('strong').textContent = n; el.title = `Kỷ lục: ${n} điểm`; }
 });
 
 // Sudoku keeps the fastest time per level; show the hardest level that has one
@@ -380,7 +537,9 @@ document.querySelectorAll('[data-best-key]').forEach(el => {
   const hit = levels.find(([k]) => rec[k] > 0);
   if (!hit) return;
   const t = Math.floor(rec[hit[0]]);
-  document.querySelector('#sudokuBest').innerHTML = `Kỷ lục ${hit[1]} <strong>${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}</strong>`;
+  const el = document.querySelector('#sudokuBest'), time = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+  el.innerHTML = `<span class="cup">🏆</span><strong>${time}</strong>`;
+  el.title = `Kỷ lục mức ${hit[1]}: ${time}`;
 })();
 
 const live = document.querySelectorAll('.card.live').length, all = document.querySelectorAll('.card').length;

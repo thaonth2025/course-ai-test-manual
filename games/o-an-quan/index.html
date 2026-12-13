@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ô Ăn Quan</title>
+<link rel="icon" type="image/svg+xml" href="../assets/logo.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta name="theme-color" content="#2d5a36">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600&family=Noto+Color+Emoji&display=swap">
+<link rel="stylesheet" href="../assets/shell.css">
+<style>
+/* Board: carved wooden board, 5 citizen cells per side, half-moon mandarin cells at both ends */
+.play { width: min(100%, 760px); }
+.side { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 0.85rem; color: var(--muted); padding: 0 4px; }
+.side b { color: var(--ink); font-family: var(--font-display); }
+.side .who { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); }
+.side .who.turn { background: var(--board); border-color: var(--board); color: #fff; }
+.side .who.turn b { color: #fff; }
+.oaq { display: grid; grid-template-columns: 1.3fr repeat(5, 1fr) 1.3fr; grid-template-rows: 1fr 1fr; gap: 5px; padding: 8px; background: var(--wood-dark);
+  border-radius: 22px; aspect-ratio: 7.6 / 3.2; container-type: inline-size; user-select: none; -webkit-user-select: none; }
+.cell { position: relative; border-radius: 10px; background: var(--wood); box-shadow: inset 0 3px 6px rgba(0,0,0,.3); display: flex; flex-wrap: wrap; align-content: center; justify-content: center;
+  gap: 3px; padding: 8% 6%; border: 0; font: inherit; color: inherit; min-width: 0; min-height: 0; }
+.cell.quan { grid-row: span 2; flex-direction: column; flex-wrap: nowrap; align-items: center; gap: 4px; }
+.cell.ql { border-radius: 999px 12px 12px 999px; }
+.cell.qr { border-radius: 12px 999px 999px 12px; }
+.cell .q { font-family: var(--font-emoji); font-size: calc(100cqw * 0.07); line-height: 1; filter: drop-shadow(0 2px 2px rgba(0,0,0,.3)); }
+.cell .dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; max-width: 100%; }
+.cell i { --c: #f5e6bf; width: calc(100cqw * 0.024); height: calc(100cqw * 0.024); min-width: 8px; min-height: 8px; border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.95) 0 14%, rgba(255,255,255,0) 30%), var(--c);
+  box-shadow: inset -2px -2px 0 rgba(0,0,0,.22), 0 1px 2px rgba(0,0,0,.45); }
+.cell .n { position: absolute; right: 7px; bottom: 4px; font: 700 calc(100cqw * 0.024)/1 var(--font-display); color: #fff3d6; }
+.cell.mine { cursor: pointer; }
+.cell.mine:hover { background: #c79a66; }
+.cell.mine:focus-visible { outline: 3px solid var(--sel); outline-offset: -3px; }
+.cell.pick { box-shadow: inset 0 0 0 3px var(--sel), inset 0 3px 6px rgba(0,0,0,.3); }
+.cell.drop { background: #d4ab78; }
+.cell.cap { background: var(--gold); }
+.cell.hand::after { content: attr(data-hand); position: absolute; top: -10px; left: 50%; transform: translateX(-50%); background: var(--accent); color: #fff;
+  font: 800 0.8rem/1 var(--font-display); padding: 3px 7px; border-radius: 99px; z-index: 2; }
+.dirbar { display: flex; justify-content: center; gap: 10px; }
+.dirbar .btn { min-width: 150px; justify-content: center; }
+.pile { display: inline-flex; align-items: center; gap: 4px; }
+@media (max-width: 560px) {
+  .oaq { gap: 3px; padding: 5px; border-radius: 14px; }
+  .cell { padding: 6% 4%; gap: 2px; }
+  .cell .dots { gap: 2px; }
+  .dirbar .btn { min-width: 0; flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .cell { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hud">
+    <div class="brand">
+      <a class="back" href="../index.html"><img src="../assets/logo.svg" alt="">← Vườn Trò Chơi</a>
+      <h1>Ô Ăn <b>Quan</b></h1>
+    </div>
+    <div class="stats">
+      <div class="stat"><span id="lblA">Bạn</span><strong id="sA">0</strong></div>
+      <div class="stat"><span id="lblB">Máy</span><strong id="sB">0</strong></div>
+      <div class="stat" title="Thắng – thua với máy ở mức này"><span>Thắng–thua</span><strong id="sRec">0–0</strong></div>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="info" id="info">Chọn một ô ở hàng dưới để bắt đầu.</div>
+    <div class="controls">
+      <button class="btn icon" id="btnNew" type="button" data-icon="users" aria-label="Ván mới / đổi chế độ" title="Ván mới / đổi chế độ"></button>
+      <button class="btn icon" id="btnSound" type="button" aria-label="Âm thanh"></button>
+    </div>
+  </div>
+
+  <div class="play">
+    <div class="side"><span class="who" id="whoB"><span id="nameB">Máy</span></span><span class="pile" id="pileB"></span></div>
+    <div class="oaq" id="board" aria-label="Bàn ô ăn quan"></div>
+    <div class="side"><span class="who" id="whoA"><span id="nameA">Bạn</span></span><span class="pile" id="pileA"></span></div>
+    <div class="dirbar" id="dirbar" hidden><button class="btn primary" type="button" data-side="left">◀ Rải sang trái</button><button class="btn primary" type="button" data-side="right">Rải sang phải ▶</button></div>
+    <div class="hintline" id="hint">Chạm vào ô của mình rồi chọn chiều rải hạt</div>
+    <div class="toast" id="toast"></div>
+    <div class="overlay" id="overlay" hidden></div>
+  </div>
+
+  <section class="rules">
+    <div>
+      <h2>Luật chơi</h2>
+      <ol>
+        <li>Bàn có 10 ô dân, mỗi ô 5 hạt, và 2 ô quan 🍈 ở hai đầu. Mỗi quan tính 10 điểm, mỗi hạt 1 điểm.</li>
+        <li>Đến lượt, chọn một ô dân bên mình còn hạt và một chiều. Bốc hết hạt trong ô, rải lần lượt mỗi ô một hạt theo chiều đã chọn (rải qua cả ô quan).</li>
+        <li>Rải hết mà ô kế tiếp là ô dân còn hạt: bốc ô đó lên rải tiếp.</li>
+        <li>Ô kế tiếp trống và ô sau đó có hạt (hoặc có quan): <strong>ăn</strong> hết ô đó. Nếu sau ô vừa ăn lại là ô trống rồi ô có hạt thì ăn tiếp.</li>
+        <li>Ô kế tiếp là ô quan còn quân, hoặc hai ô trống liền nhau: hết lượt.</li>
+        <li>Đến lượt mà 5 ô bên mình đều trống: lấy 5 hạt đã ăn rải lại mỗi ô một hạt (thiếu thì vay đối thủ).</li>
+        <li>Hai ô quan đều trống là hết ván. Hạt còn bên nào thuộc về bên đó. Ai nhiều điểm hơn thì thắng.</li>
+      </ol>
+    </div>
+    <div>
+      <h2>Chế độ chơi</h2>
+      <table class="keys">
+        <tr><th>Chế độ</th><th>Máy chơi thế nào</th></tr>
+        <tr><td>Máy · Dễ</td><td>Thường đi ngẫu nhiên.</td></tr>
+        <tr><td>Máy · Vừa</td><td>Chọn nước ăn được nhiều nhất ngay lượt đó.</td></tr>
+        <tr><td>Máy · Khó</td><td>Tính trước cả nước đáp trả của bạn.</td></tr>
+        <tr><td>2 người</td><td>Hai người chơi chung một máy, lần lượt đi.</td></tr>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script src="../assets/shell.js"></script>
+<script>
+const { $, store, wait, sound, bindSound, overlay, toaster, choices } = Vuon;
+const ov = overlay($('overlay')), toast = toaster($('toast'));
+sound.defs.drop = T => T(0, 900 + Math.random() * 200, 0.04, 'sine', 0.05);
+sound.defs.pickup = T => T(0, 420, 0.08, 'triangle', 0.08, 300);
+sound.defs.eat = T => { T(0, 659.25, 0.1); T(0.07, 987.8, 0.16); };
+
+const QUAN_VALUE = 10, LEFT_Q = 0, RIGHT_Q = 6;
+// colored pebbles; each seed keeps its color by position so sowing does not make them flicker
+const PEBBLE = ['#e63946', '#f4a261', '#ffd166', '#2bb673', '#1d8fd1', '#8e5bb5', '#ef6fa0', '#f4f1ea'];
+const MODES = {
+  easy:   { title: 'Chơi với máy · Dễ',  sub: 'Máy thường đi ngẫu nhiên' },
+  medium: { title: 'Chơi với máy · Vừa', sub: 'Máy chọn nước ăn nhiều nhất' },
+  hard:   { title: 'Chơi với máy · Khó', sub: 'Máy tính trước nước đáp trả' },
+  duo:    { title: '2 người',            sub: 'Hai người chơi chung một máy' }
+};
+const isQuan = i => i === LEFT_Q || i === RIGHT_Q;
+const mod = i => (i + 12) % 12;
+const sideOf = p => p === 0 ? [7, 8, 9, 10, 11] : [1, 2, 3, 4, 5];
+const score = (s, p) => s.cap[p].seeds + QUAN_VALUE * s.cap[p].quans;
+const clone = s => ({ seeds: s.seeds.slice(), quan: s.quan.slice(), cap: s.cap.map(c => ({ ...c })) });
+
+let S = null, mode = store.get('o-an-quan-mode') || 'medium', turn = 0, busy = false, armed = -1, over = false;
+let stats = store.json('o-an-quan-stats') || {};
+const boardEl = $('board');
+const cellEls = [];
+
+/* ---------- Rules engine ---------- */
+function fresh() {
+  const seeds = new Array(12).fill(5); seeds[LEFT_Q] = 0; seeds[RIGHT_Q] = 0;
+  const quan = new Array(12).fill(false); quan[LEFT_Q] = quan[RIGHT_Q] = true;
+  return { seeds, quan, cap: [{ seeds: 0, quans: 0 }, { seeds: 0, quans: 0 }] };
+}
+const quanCellFull = (s, i) => s.quan[i] || s.seeds[i] > 0;
+// Play one move on a copy; returns the new state and the step-by-step events for the animation
+function simulate(st, p, cell, dir) {
+  const s = clone(st), ev = [];
+  let i = cell, hand = s.seeds[i], guard = 0;
+  s.seeds[i] = 0; ev.push({ t: 'pick', i, n: hand });
+  for (;;) {
+    while (hand > 0) { i = mod(i + dir); s.seeds[i]++; hand--; ev.push({ t: 'drop', i }); }
+    const n = mod(i + dir);
+    if (isQuan(n) && quanCellFull(s, n)) { ev.push({ t: 'stop', i: n }); break; }
+    if (!isQuan(n) && s.seeds[n] > 0) {
+      if (++guard > 60) break;
+      hand = s.seeds[n]; s.seeds[n] = 0; i = n; ev.push({ t: 'pick', i: n, n: hand }); continue;
+    }
+    // n is empty: eat the cell after it, and keep eating while the pattern "empty, full" repeats
+    let e = n;
+    for (;;) {
+      const m = mod(e + dir);
+      const full = isQuan(m) ? quanCellFull(s, m) : s.seeds[m] > 0;
+      if (!full) break;
+      const got = { seeds: s.seeds[m], quan: isQuan(m) && s.quan[m] ? 1 : 0 };
+      s.cap[p].seeds += got.seeds; s.cap[p].quans += got.quan;
+      s.seeds[m] = 0; if (isQuan(m)) s.quan[m] = false;
+      ev.push({ t: 'eat', i: m, ...got });
+      const nx = mod(m + dir);
+      const nxFull = isQuan(nx) ? quanCellFull(s, nx) : s.seeds[nx] > 0;
+      if (nxFull) break;
+      e = nx;
+    }
+    break;
+  }
+  return { s, ev };
+}
+const moves = (s, p) => sideOf(p).filter(i => s.seeds[i] > 0).flatMap(i => [[i, 1], [i, -1]]);
+const gameOver = s => !quanCellFull(s, LEFT_Q) && !quanCellFull(s, RIGHT_Q);
+// When a side has no seeds at the start of its turn, it puts 5 captured seeds back (borrowing if needed)
+function refill(s, p) {
+  if (sideOf(p).some(i => s.seeds[i] > 0)) return 0;
+  let need = 5, own = Math.min(need, s.cap[p].seeds); s.cap[p].seeds -= own; need -= own;
+  const other = 1 - p, borrow = Math.min(need, s.cap[other].seeds); s.cap[other].seeds -= borrow; need -= borrow;
+  const placed = 5 - need;
+  sideOf(p).slice(0, placed).forEach(i => { s.seeds[i] = 1; });
+  return placed > 0 ? placed : -1;
+}
+function finish(s) {
+  [0, 1].forEach(p => sideOf(p).forEach(i => { s.cap[p].seeds += s.seeds[i]; s.seeds[i] = 0; }));
+}
+
+/* ---------- Computer player ---------- */
+function aiMove(s, p) {
+  const ms = moves(s, p); if (!ms.length) return null;
+  const gain = m => { const r = simulate(s, p, m[0], m[1]).s; return score(r, p) - score(s, p); };
+  if (mode === 'easy') {
+    if (Math.random() < 0.7) return ms[Math.floor(Math.random() * ms.length)];
+    return ms.reduce((a, b) => gain(b) > gain(a) ? b : a);
+  }
+  if (mode === 'medium') {
+    let best = -1, pick = [];
+    ms.forEach(m => { const g = gain(m); if (g > best) { best = g; pick = [m]; } else if (g === best) pick.push(m); });
+    return pick[Math.floor(Math.random() * pick.length)];
+  }
+  // hard: my gain minus the best reply the opponent can make
+  let bestVal = -Infinity, pick = [];
+  ms.forEach(m => {
+    const r = simulate(s, p, m[0], m[1]).s;
+    let val = score(r, p) - score(r, 1 - p);
+    if (!gameOver(r)) {
+      const r2 = clone(r); refill(r2, 1 - p);
+      const replies = moves(r2, 1 - p);
+      let worst = Infinity;
+      replies.forEach(q => { const rr = simulate(r2, 1 - p, q[0], q[1]).s; worst = Math.min(worst, score(rr, p) - score(rr, 1 - p)); });
+      if (replies.length) val = worst;
+    }
+    if (val > bestVal) { bestVal = val; pick = [m]; } else if (val === bestVal) pick.push(m);
+  });
+  return pick[Math.floor(Math.random() * pick.length)];
+}
+
+/* ---------- Rendering ---------- */
+// screen order: top row shows cells 1..5 left→right, bottom row shows 11..7 left→right
+const LAYOUT = [[LEFT_Q, 1, 1, 1], [1, 1, 2], [2, 1, 3], [3, 1, 4], [4, 1, 5], [5, 1, 6], [RIGHT_Q, 1, 7], [11, 2, 2], [10, 2, 3], [9, 2, 4], [8, 2, 5], [7, 2, 6]];
+function build() {
+  boardEl.innerHTML = '';
+  LAYOUT.forEach(([i, row, col]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'cell' + (isQuan(i) ? ' quan ' + (i === LEFT_Q ? 'ql' : 'qr') : '');
+    b.style.gridRow = isQuan(i) ? '1 / span 2' : String(row); b.style.gridColumn = String(col);
+    b.dataset.i = i; boardEl.appendChild(b); cellEls[i] = b;
+  });
+}
+function paintCell(i, s) {
+  const el = cellEls[i], n = s.seeds[i];
+  const dots = `<span class="dots">${[...Array(Math.min(n, isQuan(i) ? 10 : 15))].map((_, k) => `<i style="--c:${PEBBLE[(i * 5 + k * 3) % PEBBLE.length]}"></i>`).join('')}</span>`;
+  el.innerHTML = (isQuan(i) && s.quan[i] ? '<span class="q">🍈</span>' : '') + dots + `<span class="n">${isQuan(i) ? (s.quan[i] ? '🍈+' : '') + n : n}</span>`;
+  el.setAttribute('aria-label', isQuan(i) ? `Ô quan ${i === LEFT_Q ? 'trái' : 'phải'}: ${s.quan[i] ? 'còn quan, ' : 'hết quan, '}${n} hạt` : `Ô dân, ${n} hạt`);
+}
+function paint(s = S) {
+  for (let i = 0; i < 12; i++) paintCell(i, s);
+  const human = p => mode === 'duo' || p === 0;
+  cellEls.forEach((el, i) => {
+    const mine = !busy && !over && !isQuan(i) && human(turn) && sideOf(turn).includes(i) && s.seeds[i] > 0;
+    el.classList.toggle('mine', mine);
+    el.tabIndex = mine ? 0 : -1;
+  });
+  $('sA').textContent = score(s, 0); $('sB').textContent = score(s, 1);
+  $('pileA').innerHTML = pile(s, 0); $('pileB').innerHTML = pile(s, 1);
+  $('whoA').classList.toggle('turn', !over && turn === 0); $('whoB').classList.toggle('turn', !over && turn === 1);
+}
+const pile = (s, p) => `Đã ăn: ${s.cap[p].quans ? '<span class="emo">🍈</span>×' + s.cap[p].quans + ' · ' : ''}<b>${s.cap[p].seeds}</b> hạt`;
+function names() {
+  const duo = mode === 'duo';
+  $('lblA').textContent = duo ? 'Người 1' : 'Bạn'; $('lblB').textContent = duo ? 'Người 2' : 'Máy';
+  $('nameA').textContent = duo ? 'Người 1 (hàng dưới)' : 'Bạn';
+  $('nameB').textContent = duo ? 'Người 2 (hàng trên)' : `Máy · ${MODES[mode].title.split('· ')[1]}`;
+  const r = stats[mode] || { w: 0, l: 0 };
+  $('sRec').textContent = duo ? '—' : `${r.w}–${r.l}`;
+}
+function setInfo() {
+  if (over) return;
+  const duo = mode === 'duo';
+  $('info').innerHTML = turn === 0 ? `Lượt của <strong>${duo ? 'Người 1' : 'bạn'}</strong>: chọn một ô ở hàng dưới.`
+    : duo ? 'Lượt của <strong>Người 2</strong>: chọn một ô ở hàng trên.' : '<strong>Máy</strong> đang nghĩ…';
+}
+
+/* ---------- Turn flow ---------- */
+function newGame(m) {
+  if (m) { mode = m; store.set('o-an-quan-mode', mode); }
+  S = fresh(); turn = 0; busy = false; armed = -1; over = false;
+  ov.hide(); names(); build(); paint(); setInfo();
+}
+// screen-left on the bottom row walks to higher indexes; on the top row to lower ones
+const dirFor = (i, side) => { const leftDir = sideOf(1).includes(i) ? -1 : 1; return side === 'left' ? leftDir : -leftDir; };
+function arm(i) {
+  disarm();
+  armed = i;
+  cellEls[i].classList.add('pick');
+  $('dirbar').hidden = false; $('hint').hidden = true;
+  sound.play('tap');
+}
+function disarm() { if (armed >= 0) cellEls[armed].classList.remove('pick'); armed = -1; $('dirbar').hidden = true; $('hint').hidden = false; }
+async function play(cell, dir) {
+  disarm(); busy = true; paint();
+  const { s, ev } = simulate(S, turn, cell, dir);
+  const view = clone(S);
+  const step = Math.max(70, 170 - ev.length * 2);
+  for (const e of ev) {
+    const el = cellEls[e.i];
+    if (e.t === 'pick') {
+      view.seeds[e.i] = 0; paintCell(e.i, view);
+      el.classList.add('pick', 'hand'); el.dataset.hand = e.n; sound.play('pickup');
+      await wait(step + 120); el.classList.remove('pick', 'hand');
+    } else if (e.t === 'drop') {
+      view.seeds[e.i]++; paintCell(e.i, view); el.classList.add('drop'); sound.play('drop');
+      await wait(step); el.classList.remove('drop');
+    } else if (e.t === 'eat') {
+      el.classList.add('cap'); sound.play('eat');
+      toast(`Ăn ${e.quan ? '<span class="emo">🍈</span> quan' + (e.seeds ? ' + ' : '') : ''}${e.seeds ? e.seeds + ' hạt' : ''}`);
+      view.seeds[e.i] = 0; if (e.quan) view.quan[e.i] = false; view.cap[turn].seeds += e.seeds; view.cap[turn].quans += e.quan;
+      await wait(380); paintCell(e.i, view); el.classList.remove('cap');
+      $('sA').textContent = score(view, 0); $('sB').textContent = score(view, 1);
+    } else if (e.t === 'stop') {
+      await wait(150);
+    }
+  }
+  S = s;
+  if (gameOver(S)) { busy = false; end(); return; }
+  turn = 1 - turn;
+  const r = refill(S, turn);
+  if (r < 0) { busy = false; finish(S); end(); return; }
+  if (r > 0) toast(`${turn === 0 ? (mode === 'duo' ? 'Người 1' : 'Bạn') : (mode === 'duo' ? 'Người 2' : 'Máy')} hết dân, rải lại ${r} hạt`);
+  busy = false; paint(); setInfo();
+  if (mode !== 'duo' && turn === 1) {
+    busy = true; paint();
+    await wait(650);
+    const m = aiMove(S, 1);
+    busy = false;
+    if (m) play(m[0], m[1]); else { finish(S); end(); }
+  }
+}
+function end() {
+  over = true; finish(S); paint();
+  const a = score(S, 0), b = score(S, 1), duo = mode === 'duo';
+  let title;
+  if (a === b) title = 'Hoà!';
+  else if (duo) title = `${a > b ? 'Người 1' : 'Người 2'} thắng!`;
+  else title = a > b ? 'Bạn thắng!' : 'Máy thắng!';
+  if (!duo) {
+    const r = stats[mode] || { w: 0, l: 0 };
+    if (a > b) r.w++; else if (b > a) r.l++;
+    stats[mode] = r; store.set('o-an-quan-stats', JSON.stringify(stats)); names();
+  }
+  $('info').innerHTML = `Hết ván: <strong>${a} – ${b}</strong>.`;
+  sound.play(duo || a >= b ? 'win' : 'lose');
+  setTimeout(() => ov.show(title, `<div class="big">${a === b ? '🤝' : (duo || a > b) ? '🏆' : '🍈'}</div><p>${duo ? 'Người 1' : 'Bạn'} ${a} điểm · ${duo ? 'Người 2' : 'Máy'} ${b} điểm</p>`,
+    [['Ván mới', true, () => newGame()], ['Đổi chế độ', false, showModes]]), 500);
+}
+function showModes() {
+  const items = Object.entries(MODES).map(([key, m]) => ({ key, title: m.title, sub: m.sub, note: key === 'duo' ? '' : (stats[key] ? `${stats[key].w} thắng<br>${stats[key].l} thua` : '') }));
+  ov.show('Chọn chế độ', '', S && !over ? [['Chơi tiếp ván này', false, () => ov.hide()]] : [], choices(items, it => newGame(it.key)));
+}
+
+/* ---------- Input ---------- */
+boardEl.addEventListener('click', e => {
+  const c = e.target.closest('.cell');
+  if (!c || !c.classList.contains('mine') || busy || over) return;
+  const i = Number(c.dataset.i);
+  if (armed === i) disarm(); else arm(i);
+});
+$('dirbar').addEventListener('click', e => { const b = e.target.closest('button'); if (b && armed >= 0) play(armed, dirFor(armed, b.dataset.side)); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') disarm();
+  if (armed >= 0 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); play(armed, dirFor(armed, e.key === 'ArrowLeft' ? 'left' : 'right')); }
+});
+$('btnNew').addEventListener('click', () => { if (!busy) showModes(); });
+bindSound();
+
+newGame();
+showModes();
+</script>
+</body>
+</html>
